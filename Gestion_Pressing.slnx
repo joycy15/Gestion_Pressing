@@ -2,5 +2,6 @@
   <Folder Name="/src/">
     <Project Path="src/Pressing.DAL/Pressing.DAL.csproj" />
     <Project Path="src/Pressing.Models/Pressing.Models.csproj" />
+    <Project Path="src/Pressing.UI/Pressing.UI.csproj" />
   </Folder>
 </Solution>
