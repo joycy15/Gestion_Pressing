@@ -1,0 +1,91 @@
+<!--
+  LivraisonsPage (maquette page 8) : la file du livreur, dès le dépôt.
+  « En route » puis « Prêtes à livrer » puis « À venir » (encore à l'atelier).
+  À droite : remise au client (encaissement du reste + « Livrée ») ou échec.
+-->
+<UserControl x:Class="Pressing.UI.Pages.LivraisonsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <DataTemplate x:Key="CarteLivraison">
+            <Border Style="{StaticResource Carte}" Width="380" Margin="0,0,12,12" Padding="14">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="{Binding NumeroTicket}" FontFamily="Consolas" Foreground="{StaticResource TexteDoux}"/>
+                        <ContentControl Content="{Binding}" HorizontalAlignment="Right" ContentTemplate="{StaticResource PastilleStatut}"/>
+                    </Grid>
+                    <TextBlock Text="{Binding NomClient}" FontSize="16" FontWeight="Bold" Margin="0,4,0,2"/>
+                    <TextBlock Style="{StaticResource Discret}"><Run Text="Adresse : "/><Run Text="{Binding AdresseLivraison, Mode=OneWay}"/></TextBlock>
+                    <TextBlock Style="{StaticResource Discret}"><Run Text="Tél. "/><Run Text="{Binding TelephoneClient, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Services, Mode=OneWay}"/></TextBlock>
+                    <TextBlock Margin="0,6,0,0" FontWeight="SemiBold" Foreground="{StaticResource Corail}">
+                        <Run Text="Reste à encaisser : "/><Run Text="{Binding ResteAPayer, Mode=OneWay, Converter={StaticResource MontantVersFcfa}}"/>
+                    </TextBlock>
+                    <Button Content="Choisir" Tag="{Binding}" Margin="0,8,0,0" Click="Choisir_Click"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+        <ItemsPanelTemplate x:Key="EnLigne"><WrapPanel/></ItemsPanelTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="380"/>
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Margin="0,0,16,0">
+            <Border x:Name="bandeau" DockPanel.Dock="Top" Background="{StaticResource Petrole}" CornerRadius="12"
+                    Padding="14,10" Margin="0,0,0,14" Visibility="Collapsed">
+                <Grid>
+                    <TextBlock x:Name="lblBandeau" Foreground="White" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,180,0"/>
+                    <Button Content="Marquer comme vues" HorizontalAlignment="Right" Style="{StaticResource BoutonSafran}" Click="Vues_Click"/>
+                </Grid>
+            </Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock x:Name="lblEnRoute" Style="{StaticResource Section}"/>
+                    <ItemsControl x:Name="listeEnRoute" ItemTemplate="{StaticResource CarteLivraison}" ItemsPanel="{StaticResource EnLigne}"/>
+                    <TextBlock x:Name="lblPretes" Style="{StaticResource Section}" Margin="0,8,0,8"/>
+                    <ItemsControl x:Name="listePretes" ItemTemplate="{StaticResource CarteLivraison}" ItemsPanel="{StaticResource EnLigne}"/>
+                    <TextBlock x:Name="lblAVenir" Style="{StaticResource Section}" Margin="0,8,0,8"/>
+                    <ItemsControl x:Name="listeAVenir" ItemTemplate="{StaticResource CarteLivraison}" ItemsPanel="{StaticResource EnLigne}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+
+        <!-- Panneau d'action -->
+        <Border Grid.Column="1" Style="{StaticResource Carte}">
+            <Grid>
+                <TextBlock x:Name="lblAucune" Text="Choisissez une commande à gauche." Style="{StaticResource Discret}"/>
+                <StackPanel x:Name="panAction" Visibility="Collapsed">
+                    <TextBlock Text="Commande choisie" Style="{StaticResource Section}"/>
+                    <TextBlock x:Name="lblChoix" FontWeight="Bold" FontSize="15" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="lblChoixInfos" Style="{StaticResource Discret}" Margin="0,4,0,0"/>
+                    <Border Style="{StaticResource Encadre}" Margin="0,10,0,0">
+                        <StackPanel x:Name="panMontants"/>
+                    </Border>
+
+                    <!-- Prête : départ -->
+                    <Button x:Name="btnPartir" Content="Partir en livraison" Style="{StaticResource BoutonPrimaire}"
+                            Height="46" Margin="0,14,0,0" Click="Partir_Click"/>
+
+                    <!-- En livraison : remise au client -->
+                    <StackPanel x:Name="panRemise">
+                        <TextBlock Text="Montant reçu du client (FCFA)" Style="{StaticResource Etiquette}"/>
+                        <TextBox x:Name="txtMontant"/>
+                        <TextBlock Text="Mode de paiement" Style="{StaticResource Etiquette}"/>
+                        <ComboBox x:Name="cmbMode"/>
+                        <Button Content="Encaisser et valider « Livrée »" Style="{StaticResource BoutonPrimaire}"
+                                Height="46" Margin="0,14,0,0" Click="Livrer_Click"/>
+                        <Button Content="Échec de livraison (client absent)" Style="{StaticResource BoutonDanger}"
+                                Height="42" Margin="0,8,0,0" Click="Echec_Click"/>
+                        <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0"
+                                   Text="« Livrée » seulement si le reste à payer est 0. Après un échec, la commande revient « Prête »."/>
+                    </StackPanel>
+                    <TextBlock x:Name="lblAttente" Style="{StaticResource Discret}" Margin="0,12,0,0"
+                               Text="Cette commande est encore à l'atelier : vous serez notifié quand elle sera prête."/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

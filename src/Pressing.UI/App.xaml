@@ -1,0 +1,200 @@
+<!--
+  App.xaml : démarrage de l'application et CHARTE VISUELLE commune
+  (couleurs pétrole, menthe, safran, brume, corail ; styles des boutons,
+  champs, cartes et tableaux). Toutes les fenêtres et pages s'en servent.
+-->
+<Application x:Class="Pressing.UI.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:outils="clr-namespace:Pressing.UI.Outils"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+
+        <!-- ===================== Couleurs de la charte ===================== -->
+        <SolidColorBrush x:Key="Petrole" Color="#12332F"/>
+        <SolidColorBrush x:Key="Menthe" Color="#087A5B"/>
+        <SolidColorBrush x:Key="MentheClair" Color="#E7F4EF"/>
+        <SolidColorBrush x:Key="Safran" Color="#F4B23E"/>
+        <SolidColorBrush x:Key="SafranClair" Color="#FCEFD3"/>
+        <SolidColorBrush x:Key="Brume" Color="#EEF3F1"/>
+        <SolidColorBrush x:Key="Corail" Color="#C2412F"/>
+        <SolidColorBrush x:Key="CorailClair" Color="#FBE4DF"/>
+        <SolidColorBrush x:Key="Texte" Color="#12332F"/>
+        <SolidColorBrush x:Key="TexteDoux" Color="#5E6E6A"/>
+        <SolidColorBrush x:Key="Ligne" Color="#E1E8E5"/>
+        <SolidColorBrush x:Key="MenuTexte" Color="#D8E4E0"/>
+
+        <!-- ===================== Convertisseurs (affichage) ===================== -->
+        <outils:StatutVersFond x:Key="StatutVersFond"/>
+        <outils:StatutVersEncre x:Key="StatutVersEncre"/>
+        <outils:EnumVersLibelle x:Key="EnumVersLibelle"/>
+        <outils:MontantVersFcfa x:Key="MontantVersFcfa"/>
+
+        <!-- ===================== Textes ===================== -->
+        <Style x:Key="Titre" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+        </Style>
+        <Style x:Key="SousTitre" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{StaticResource TexteDoux}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+        </Style>
+        <Style x:Key="Etiquette" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+            <Setter Property="Margin" Value="0,10,0,4"/>
+        </Style>
+        <Style x:Key="Discret" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="{StaticResource TexteDoux}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+
+        <!-- ===================== Cartes ===================== -->
+        <Style x:Key="Carte" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Ligne}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="16"/>
+        </Style>
+        <Style x:Key="Encadre" TargetType="Border">
+            <Setter Property="Background" Value="#F3F6F5"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="12"/>
+        </Style>
+
+        <!-- ===================== Boutons ===================== -->
+        <Style x:Key="BoutonBase" TargetType="Button">
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="14,0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Ligne}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="fond" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="9" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="fond" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="fond" Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource BoutonBase}"/>
+        <Style x:Key="BoutonPrimaire" TargetType="Button" BasedOn="{StaticResource BoutonBase}">
+            <Setter Property="Background" Value="{StaticResource Menthe}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style x:Key="BoutonSafran" TargetType="Button" BasedOn="{StaticResource BoutonBase}">
+            <Setter Property="Background" Value="{StaticResource Safran}"/>
+            <Setter Property="Foreground" Value="{StaticResource Petrole}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style x:Key="BoutonDanger" TargetType="Button" BasedOn="{StaticResource BoutonBase}">
+            <Setter Property="Foreground" Value="{StaticResource Corail}"/>
+            <Setter Property="BorderBrush" Value="#EBC3BC"/>
+        </Style>
+        <Style x:Key="BoutonMenu" TargetType="Button" BasedOn="{StaticResource BoutonBase}">
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource MenuTexte}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Margin" Value="0,1"/>
+        </Style>
+
+        <!-- ===================== Champs ===================== -->
+        <Style TargetType="TextBox">
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Ligne}"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="PasswordBox">
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Ligne}"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="8,0"/>
+        </Style>
+
+        <!-- ===================== Tableaux ===================== -->
+        <Style TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="CanUserDeleteRows" Value="False"/>
+            <Setter Property="SelectionMode" Value="Single"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#EEF2F0"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="RowBackground" Value="White"/>
+            <Setter Property="RowHeight" Value="38"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="{StaticResource TexteDoux}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="6,8"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Ligne}"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        </Style>
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="6,0"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{StaticResource MentheClair}"/>
+                    <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Pastille de statut, réutilisée dans les tableaux et les cartes -->
+        <DataTemplate x:Key="PastilleStatut">
+            <Border CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Background="{Binding Statut, Converter={StaticResource StatutVersFond}}">
+                <TextBlock FontSize="11.5" FontWeight="SemiBold"
+                           Text="{Binding Statut, Converter={StaticResource EnumVersLibelle}}"
+                           Foreground="{Binding Statut, Converter={StaticResource StatutVersEncre}}"/>
+            </Border>
+        </DataTemplate>
+
+    </Application.Resources>
+</Application>

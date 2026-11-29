@@ -70,6 +70,6 @@ public static class NotificationRepository
         NumeroTicket    = r.Texte("numero_ticket"),
         NomClient       = r.Texte("nom_client"),
         TelephoneClient = r.Texte("telephone"),
-        NomService      = r.Texte("service")
+        Services        = r.Texte("service")
     };
 }

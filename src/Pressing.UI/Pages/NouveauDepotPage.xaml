@@ -1,0 +1,186 @@
+<!--
+  NouveauDepotPage (maquette page 3) : 1. client  2. vêtements (un service PAR vêtement)
+  3. retrait ou livraison  4. paiement, puis enregistrement et ticket.
+-->
+<UserControl x:Class="Pressing.UI.Pages.NouveauDepotPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="420"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ===================== Colonne gauche ===================== -->
+        <DockPanel Margin="0,0,16,0">
+            <!-- 1. Client -->
+            <Border DockPanel.Dock="Top" Style="{StaticResource Carte}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="1  Client" Style="{StaticResource Section}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="txtRechercheClient" KeyDown="RechercheClient_KeyDown"
+                                 ToolTip="Téléphone, nom ou email du client"/>
+                        <Button Grid.Column="1" Content="Rechercher" Margin="8,0,0,0" Click="RechercherClient_Click"/>
+                        <Button Grid.Column="2" Content="+ Nouveau client" Margin="8,0,0,0" Click="NouveauClient_Click"/>
+                    </Grid>
+                    <ListBox x:Name="listeClients" MaxHeight="120" Margin="0,8,0,0" Visibility="Collapsed"
+                             SelectionChanged="ListeClients_SelectionChanged"/>
+                    <Border x:Name="carteClient" Background="{StaticResource MentheClair}" CornerRadius="10" Padding="12"
+                            Margin="0,10,0,0" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock x:Name="lblClientNom" FontWeight="Bold" FontSize="14"/>
+                            <TextBlock x:Name="lblClientInfos" Style="{StaticResource Discret}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- 2. Vêtements -->
+            <Border Style="{StaticResource Carte}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="2  Vêtements (un service par vêtement)" Style="{StaticResource Section}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.1*"/>
+                                <ColumnDefinition Width="1.5*"/>
+                                <ColumnDefinition Width="70"/>
+                                <ColumnDefinition Width="1.3*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Text="Service" Style="{StaticResource Etiquette}"/>
+                                <ComboBox x:Name="cmbService" DisplayMemberPath="Nom" SelectionChanged="Service_SelectionChanged"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                <TextBlock Text="Vêtement (prix pour ce service)" Style="{StaticResource Etiquette}"/>
+                                <ComboBox x:Name="cmbVetement" IsTextSearchEnabled="True" TextSearch.TextPath="NomVetement">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock>
+                                                <Run Text="{Binding NomVetement, Mode=OneWay}"/> — <Run Text="{Binding Prix, Mode=OneWay, Converter={StaticResource MontantVersFcfa}}"/>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                                <TextBlock Text="Qté" Style="{StaticResource Etiquette}"/>
+                                <TextBox x:Name="txtQuantite" Text="1"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                                <TextBlock Text="Observation (tache, couleur…)" Style="{StaticResource Etiquette}"/>
+                                <TextBox x:Name="txtObservation"/>
+                            </StackPanel>
+                            <Button Grid.Column="4" Content="Ajouter" Style="{StaticResource BoutonPrimaire}"
+                                    VerticalAlignment="Bottom" Click="AjouterLigne_Click"/>
+                        </Grid>
+                    </StackPanel>
+                    <DataGrid x:Name="grilleLignes" Margin="0,12,0,0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="VÊTEMENT" Binding="{Binding LibelleVetement}" Width="*"/>
+                            <DataGridTextColumn Header="SERVICE" Binding="{Binding NomService}" Width="*"/>
+                            <DataGridTextColumn Header="QTÉ" Binding="{Binding Quantite}" Width="50"/>
+                            <DataGridTextColumn Header="PRIX UNIT." Binding="{Binding PrixUnitaire, Converter={StaticResource MontantVersFcfa}}" Width="100"/>
+                            <DataGridTextColumn Header="OBSERVATION" Binding="{Binding Observation}" Width="*"/>
+                            <DataGridTextColumn Header="SOUS-TOTAL" Binding="{Binding SousTotal, Converter={StaticResource MontantVersFcfa}}" Width="100"/>
+                            <DataGridTemplateColumn Width="44">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="✕" Width="30" Height="28" Padding="0" Style="{StaticResource BoutonDanger}"
+                                                Tag="{Binding}" Click="SupprimerLigne_Click" ToolTip="Retirer ce vêtement"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </DockPanel>
+
+        <!-- ===================== Colonne droite ===================== -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- 3. Récupération -->
+                <Border Style="{StaticResource Carte}" Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Text="3  Récupération" Style="{StaticResource Section}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="rbRetrait" Content="Retrait au pressing" IsChecked="True" Margin="0,0,20,0"
+                                         Checked="Mode_Changed" VerticalContentAlignment="Center"/>
+                            <RadioButton x:Name="rbLivraison" Content="Livraison (le livreur apporte)"
+                                         Checked="Mode_Changed" VerticalContentAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel x:Name="panLivraison" Visibility="Collapsed">
+                            <TextBlock Text="Adresse de livraison (celle du client par défaut)" Style="{StaticResource Etiquette}"/>
+                            <TextBox x:Name="txtAdresse"/>
+                            <TextBlock Text="Frais de livraison (FCFA)" Style="{StaticResource Etiquette}"/>
+                            <TextBox x:Name="txtFrais" TextChanged="Montants_Changed"/>
+                            <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0"
+                                       Text="Le livreur est notifié dès l'enregistrement."/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Paiement -->
+                <Border Style="{StaticResource Carte}">
+                    <StackPanel>
+                        <TextBlock Text="4  Paiement" Style="{StaticResource Section}"/>
+                        <UniformGrid Columns="2">
+                            <Border Style="{StaticResource Encadre}" Margin="0,0,6,0">
+                                <StackPanel><TextBlock Text="DÉPÔT" Style="{StaticResource Discret}"/>
+                                    <TextBlock x:Name="lblDateDepot" FontWeight="Bold" FontSize="15"/></StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Encadre}" Margin="6,0,0,0">
+                                <StackPanel><TextBlock Text="PRÊTE PRÉVUE" Style="{StaticResource Discret}"/>
+                                    <TextBlock x:Name="lblDatePrevue" FontWeight="Bold" FontSize="15"/></StackPanel>
+                            </Border>
+                        </UniformGrid>
+                        <TextBlock x:Name="lblCircuit" Style="{StaticResource Discret}" Margin="0,8,0,0"/>
+                        <Grid Margin="0,10,0,0">
+                            <TextBlock x:Name="lblNbArticles" Text="Vêtements"/>
+                            <TextBlock x:Name="lblSousTotal" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                        </Grid>
+                        <Grid Margin="0,4,0,0">
+                            <TextBlock Text="Frais de livraison"/>
+                            <TextBlock x:Name="lblFrais" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                        </Grid>
+                        <Border BorderBrush="{StaticResource Ligne}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,8,0,0">
+                            <Grid>
+                                <TextBlock Text="Total" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="lblTotal" HorizontalAlignment="Right" FontSize="24" FontWeight="Bold"/>
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="Avance payée maintenant (0 si rien)" Style="{StaticResource Etiquette}"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="txtAvance" Text="0" TextChanged="Montants_Changed"/>
+                            <ComboBox x:Name="cmbModeAvance" Grid.Column="2"/>
+                        </Grid>
+                        <Button Content="Tout payer maintenant" Height="30" Margin="0,8,0,0" Click="ToutPayer_Click"/>
+                        <Border Background="{StaticResource SafranClair}" CornerRadius="10" Padding="12" Margin="0,12,0,0">
+                            <Grid>
+                                <TextBlock x:Name="lblResteLibelle" Text="Reste à payer au retrait" Foreground="#6B4800" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="lblReste" HorizontalAlignment="Right" FontWeight="Bold" FontSize="16"/>
+                            </Grid>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                            <Button Content="Vider" Margin="0,0,8,0" Click="Vider_Click"/>
+                            <Button x:Name="btnEnregistrer" Content="Enregistrer et imprimer le ticket"
+                                    Style="{StaticResource BoutonPrimaire}" Click="Enregistrer_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

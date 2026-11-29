@@ -1,109 +1,85 @@
-﻿using System.Net.Mail;
-using Npgsql;
+// =====================================================================
+//  ClientService.cs  —  Gestion des clients   (partie Membre 3, comptoir)
+// ---------------------------------------------------------------------
+//  RG1 : téléphone et email OBLIGATOIRES et UNIQUES (vérifié aussi par la base).
+//  L'adresse est facultative, mais elle est proposée pour les livraisons.
+// =====================================================================
+
+using System.Text.RegularExpressions;
 using Pressing.DAL;
 using Pressing.Models;
 
 namespace Pressing.BLL;
 
+/// <summary>Recherche, création et modification des clients.</summary>
 public static class ClientService
 {
-    public static List<Client> ListerClients() => ClientRepository.ListerTous();
+    // Même règle que la contrainte ck_client_email de la base
+    private static readonly Regex FormatEmail = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
 
-    public static List<Client> RechercherClients(string? critere)
-    {
-        if (string.IsNullOrWhiteSpace(critere))
-            return ClientRepository.ListerTous();
+    /// <summary>Tous les clients, ou ceux qui correspondent au texte (nom, téléphone, email).</summary>
+    public static List<Client> Rechercher(string? texte) =>
+        string.IsNullOrWhiteSpace(texte) ? ClientRepository.ListerTous() : ClientRepository.Rechercher(texte);
 
-        return ClientRepository.Rechercher(critere.Trim());
-    }
+    /// <summary>Client par numéro de téléphone exact (dépôt rapide), ou null.</summary>
+    public static Client? ParTelephone(string telephone) =>
+        string.IsNullOrWhiteSpace(telephone) ? null : ClientRepository.ParTelephone(Nettoyer(telephone));
 
-    public static Client? ObtenirParId(int idClient) => ClientRepository.ParId(idClient);
+    /// <summary>Commandes d'un client, les plus récentes d'abord.</summary>
+    public static List<Commande> Historique(int idClient) => CommandeRepository.ListerParClient(idClient);
 
-    public static List<Commande> ObtenirHistoriqueCommandes(int idClient) =>
-        CommandeRepository.ListerParClient(idClient);
-
-    public static int CalculerResteAPayerTotal(int idClient)
-    {
-        var commandes = CommandeRepository.ListerParClient(idClient);
-        return commandes
+    /// <summary>Total restant dû par le client sur ses commandes en cours.</summary>
+    public static int ResteDu(int idClient) =>
+        CommandeRepository.ListerParClient(idClient)
             .Where(c => c.Statut is not (StatutCommande.Annulee or StatutCommande.Vendue))
             .Sum(c => Math.Max(0, c.ResteAPayer));
-    }
 
-    public static (bool Succes, string Message, int IdClient) EnregistrerClient(Client client)
+    /// <summary>Ajoute (IdClient = 0) ou modifie un client.</summary>
+    public static Resultat<Client> Enregistrer(Client client)
     {
-        var erreurValidation = ValiderClient(client);
-        if (erreurValidation is not null)
-            return (false, erreurValidation, client.IdClient);
+        string? erreur = Valider(client);
+        if (erreur is not null)
+            return Resultat<Client>.Echec(erreur);
 
-        NormaliserClient(client);
+        client.Nom = client.Nom.Trim();
+        client.Prenom = string.IsNullOrWhiteSpace(client.Prenom) ? null : client.Prenom.Trim();
+        client.Telephone = Nettoyer(client.Telephone);
+        client.Email = client.Email.Trim().ToLowerInvariant();
+        client.Adresse = string.IsNullOrWhiteSpace(client.Adresse) ? null : client.Adresse.Trim();
 
         try
         {
-            if (client.IdClient <= 0)
+            if (client.IdClient == 0)
             {
-                int nouvelId = ClientRepository.Ajouter(client);
-                client.IdClient = nouvelId;
-                return (true, "Client ajouté avec succès.", nouvelId);
+                client.IdClient = ClientRepository.Ajouter(client);
+                return Resultat<Client>.Succes(client, "Client ajouté.");
             }
 
-            bool modifie = ClientRepository.Modifier(client);
-            if (!modifie)
-                return (false, "Client introuvable pour la modification.", client.IdClient);
-
-            return (true, "Fiche client mise à jour avec succès.", client.IdClient);
-        }
-        catch (PostgresException ex) when (ex.SqlState == "23505")
-        {
-            return (false, "Un client avec ce numéro de téléphone ou cette adresse email existe déjà.", client.IdClient);
+            return ClientRepository.Modifier(client)
+                ? Resultat<Client>.Succes(client, "Fiche client enregistrée.")
+                : Resultat<Client>.Echec("Client introuvable.");
         }
         catch (Exception ex)
         {
-            return (false, $"Erreur lors de l'enregistrement du client : {ex.Message}", client.IdClient);
+            return Resultat<Client>.Depuis(ex);   // doublon de téléphone / email -> message clair
         }
     }
 
-    private static string? ValiderClient(Client client)
+    /// <summary>Contrôles avant enregistrement ; null si tout va bien.</summary>
+    private static string? Valider(Client c)
     {
-        if (client is null)
-            return "Les informations du client sont manquantes.";
-
-        if (string.IsNullOrWhiteSpace(client.Nom))
+        if (string.IsNullOrWhiteSpace(c.Nom))
             return "Le nom du client est obligatoire.";
-
-        string telephone = client.Telephone?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(telephone))
-            return "Le numéro de téléphone est obligatoire.";
-
-        string email = client.Email?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(email))
-            return "L'adresse email est obligatoire.";
-
-        if (!EstEmailValide(email))
-            return "L'adresse email saisie n'est pas valide (exemple : nom@domaine.com).";
-
+        if (Nettoyer(c.Telephone).Length < 8)
+            return "Le numéro de téléphone est obligatoire (au moins 8 chiffres).";
+        if (string.IsNullOrWhiteSpace(c.Email))
+            return "L'adresse email est obligatoire : le client reçoit un email quand sa commande est prête.";
+        if (!FormatEmail.IsMatch(c.Email.Trim()))
+            return "L'adresse email n'est pas valide (exemple : nom@domaine.com).";
         return null;
     }
 
-    private static bool EstEmailValide(string email)
-    {
-        try
-        {
-            var addr = new MailAddress(email);
-            return addr.Address == email && email.Contains('@') && email.Split('@')[1].Contains('.');
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private static void NormaliserClient(Client client)
-    {
-        client.Nom = client.Nom.Trim();
-        client.Prenom = string.IsNullOrWhiteSpace(client.Prenom) ? null : client.Prenom.Trim();
-        client.Telephone = client.Telephone.Trim();
-        client.Email = client.Email.Trim().ToLowerInvariant();
-        client.Adresse = string.IsNullOrWhiteSpace(client.Adresse) ? null : client.Adresse.Trim();
-    }
+    /// <summary>Garde seulement les chiffres et le « + » : « 699 45 21 08 » -> « 699452108 ».</summary>
+    private static string Nettoyer(string telephone) =>
+        new string((telephone ?? string.Empty).Where(ch => char.IsDigit(ch) || ch == '+').ToArray());
 }

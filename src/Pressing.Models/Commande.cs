@@ -3,9 +3,10 @@
 // ---------------------------------------------------------------------
 //  Correspond à la table « commande » de PostgreSQL, complétée par la
 //  vue « vue_commande_solde » pour les informations d'affichage
-//  (nom du client, nom du service, montant déjà payé...).
+//  (nom du client, services, montant déjà payé...).
 //
-//  Une commande = UN client + UN service (repassage seul, lavage
+//  Une commande = UN client + une ou plusieurs lignes de vêtements,
+//  CHAQUE ligne avec son service (repassage seul, lavage
 //  express, nettoyage à sec...) + une ou plusieurs lignes de vêtements
 //  + zéro, un ou deux paiements
 //  + un MODE DE RÉCUPÉRATION choisi au dépôt : retrait ou livraison.
@@ -22,7 +23,6 @@
 //      id_commande                  ->   IdCommande
 //      numero_ticket                ->   NumeroTicket   (ex. PR-2026-000001)
 //      id_client                    ->   IdClient
-//      id_service                   ->   IdService
 //      id_utilisateur               ->   IdUtilisateur
 //      mode_recuperation            ->   ModeRecuperation
 //      adresse_livraison            ->   AdresseLivraison
@@ -69,9 +69,6 @@ public class Commande
     /// <summary>Le client qui a déposé les vêtements.</summary>
     public int IdClient { get; set; }
 
-    /// <summary>Le service choisi (il décide du circuit : laveur ou repasseur direct).</summary>
-    public int IdService { get; set; }
-
     /// <summary>Le caissier qui a enregistré le dépôt.</summary>
     public int IdUtilisateur { get; set; }
 
@@ -93,7 +90,7 @@ public class Commande
     /// <summary>Date et heure du dépôt (remplie par la base).</summary>
     public DateTime DateDepot { get; set; }
 
-    /// <summary>Date à laquelle la commande doit être prête (dépôt + délai du service).</summary>
+    /// <summary>Date à laquelle la commande doit être prête (dépôt + délai le plus long des services de ses vêtements).</summary>
     public DateTime DateRetraitPrevue { get; set; }
 
     /// <summary>Quand la commande est devenue « Prête » (vide tant qu'elle ne l'est pas).</summary>
@@ -140,10 +137,13 @@ public class Commande
     /// <summary>Email du client (obligatoire) : sert aux emails « prête » et « avertissement ».</summary>
     public string EmailClient { get; set; } = string.Empty;
 
-    /// <summary>Nom du service (ex. « Nettoyage à sec »), affiché au laveur et au repasseur.</summary>
-    public string NomService { get; set; } = string.Empty;
+    /// <summary>
+    /// Services de la commande, séparés par des virgules
+    /// (ex. « Lavage + repassage, Nettoyage à sec »). Affiché au laveur et au repasseur.
+    /// </summary>
+    public string Services { get; set; } = string.Empty;
 
-    /// <summary>Vrai pour le lavage express : la commande passe en tête de file.</summary>
+    /// <summary>Vrai si au moins un vêtement est en lavage express : la commande passe en tête de file.</summary>
     public bool Prioritaire { get; set; }
 
     /// <summary>Somme déjà versée par le client (tous paiements confondus).</summary>

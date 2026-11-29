@@ -2,14 +2,15 @@
 //  CommandeRepository.cs  —  Requêtes sur les commandes (le cœur)
 // ---------------------------------------------------------------------
 //  Tables : commande + ligne_commande (+ paiement au dépôt / au retrait).
-//  Vues   : vue_commande_solde (commande + client + service + payé),
+//  Vues   : vue_commande_solde (commande + client + services + payé),
 //           vue_file_lavage, vue_file_repassage, vue_file_livraison,
 //           vue_commandes_a_avertir, vue_commandes_a_vendre.
 //
 //  CE QUE LA BASE FAIT TOUTE SEULE (triggers), à ne pas refaire en C# :
 //    - numéro de ticket PR-AAAA-000001 ;
 //    - « repassage seul » -> statut EnRepassage dès la création ;
-//    - date de retrait prévue = dépôt + délai du service ;
+//    - date prévue = dépôt + délai le plus long des services de la commande ;
+//    - tout en « repassage seul » -> directement au repasseur ;
 //    - livraison : adresse du client et frais (paramètre FraisLivraison)
 //      si rien n'est saisi ;
 //    - montant total = somme des lignes + frais de livraison ; statut de paiement ;
@@ -33,7 +34,7 @@ public static class CommandeRepository
 {
     // Colonnes communes à vue_commande_solde et aux vues qui en dérivent
     private const string Colonnes =
-        "id_commande, numero_ticket, id_client, nom_client, telephone, email, id_service, service, " +
+        "id_commande, numero_ticket, id_client, nom_client, telephone, email, service, " +
         "prioritaire, id_utilisateur, mode_recuperation, adresse_livraison, frais_livraison, " +
         "date_depot, date_retrait_prevue, date_prete, date_avertissement, date_retrait, date_vente, " +
         "date_livraison, prix_vente, statut, statut_paiement, montant_total, montant_paye";
@@ -56,10 +57,11 @@ public static class CommandeRepository
     /// Remplit ensuite IdCommande, NumeroTicket, Statut, dates et MontantTotal
     /// dans l'objet « commande » reçu, et renvoie le numéro de ticket.
     /// </summary>
-    /// <param name="commande">IdClient, IdService, IdUtilisateur, ModeRecuperation et Lignes remplis.
-    /// DateRetraitPrevue : laisser vide pour le délai normal du service.
+    /// <param name="commande">IdClient, IdUtilisateur, ModeRecuperation et Lignes remplis.
+    /// Chaque ligne a son IdService (une commande peut mélanger plusieurs services).
+    /// PrixUnitaire à 0 -> la base prend le prix de la grille.
     /// AdresseLivraison / FraisLivraison : laisser vides pour l'adresse du client et les frais du paramètre.</param>
-    /// <param name="avance">Paiement au dépôt, ou null si le client paiera au retrait.</param>
+    /// <param name="avance">Paiement au dépôt, ou null si le client paiera au retrait / au livreur.</param>
     public static string Creer(Commande commande, Paiement? avance)
     {
         if (commande.Lignes.Count == 0)
@@ -67,72 +69,60 @@ public static class CommandeRepository
 
         return Database.EnTransaction((connexion, transaction) =>
         {
-            // 1. La commande. date_retrait_prevue NULL -> la base la calcule.
-            object? dateRetrait = commande.DateRetraitPrevue == default
-                ? null
-                : commande.DateRetraitPrevue.Date;
-
             // Adresse vide -> NULL : la base prendra l'adresse du client
             string? adresse = string.IsNullOrWhiteSpace(commande.AdresseLivraison)
                 ? null
                 : commande.AdresseLivraison.Trim();
 
-            var infos = Database.LireListe(connexion, transaction,
-                "INSERT INTO commande (id_client, id_service, id_utilisateur, date_retrait_prevue, " +
-                "                      mode_recuperation, adresse_livraison, frais_livraison) " +
-                "VALUES (@client, @service, @user, @retrait, @mode, @adresse, @frais) " +
-                "RETURNING id_commande, numero_ticket, statut, date_depot, date_retrait_prevue, " +
-                "          adresse_livraison, frais_livraison",
-                r => (Id: r.Int("id_commande"),
-                      Ticket: r.Texte("numero_ticket"),
-                      Statut: r.EnumDe<StatutCommande>("statut"),
-                      Depot: r.Date("date_depot"),
-                      Retrait: r.Date("date_retrait_prevue"),
-                      Adresse: r.TexteOuNull("adresse_livraison"),
-                      Frais: r.Int("frais_livraison")),
+            // 1. La commande (le numéro de ticket est généré par la base)
+            int idCommande = Convert.ToInt32(Database.Scalaire(connexion, transaction,
+                "INSERT INTO commande (id_client, id_utilisateur, mode_recuperation, adresse_livraison, frais_livraison) " +
+                "VALUES (@client, @user, @mode, @adresse, @frais) RETURNING id_commande",
                 Database.P("@client", commande.IdClient),
-                Database.P("@service", commande.IdService),
                 Database.P("@user", commande.IdUtilisateur),
-                Database.P("@retrait", dateRetrait),
                 Database.P("@mode", commande.ModeRecuperation.ToString()),
                 Database.P("@adresse", adresse),
-                Database.P("@frais", commande.FraisLivraison))[0];   // null -> paramètre FraisLivraison
+                Database.P("@frais", commande.FraisLivraison)));   // null -> paramètre FraisLivraison
 
-            // 2. Les lignes (le prix unitaire est COPIÉ de la grille au moment du dépôt)
+            // 2. Les lignes, chacune avec SON service (prix copié de la grille : RG4)
             foreach (LigneCommande ligne in commande.Lignes)
             {
                 ligne.IdLigne = Convert.ToInt32(Database.Scalaire(connexion, transaction,
-                    "INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire, observation) " +
-                    "VALUES (@cmd, @type, @qte, @prix, @obs) RETURNING id_ligne",
-                    Database.P("@cmd", infos.Id),
+                    "INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire, observation) " +
+                    "VALUES (@cmd, @type, @service, @qte, @prix, @obs) RETURNING id_ligne",
+                    Database.P("@cmd", idCommande),
                     Database.P("@type", ligne.IdTypeVetement),
+                    Database.P("@service", ligne.IdService),
                     Database.P("@qte", ligne.Quantite),
-                    Database.P("@prix", ligne.PrixUnitaire),
+                    Database.P("@prix", ligne.PrixUnitaire > 0 ? ligne.PrixUnitaire : null),
                     Database.P("@obs", string.IsNullOrWhiteSpace(ligne.Observation) ? null : ligne.Observation.Trim())));
-                ligne.IdCommande = infos.Id;
+                ligne.IdCommande = idCommande;
             }
 
-            // 3. L'avance, APRÈS les lignes (le total est maintenant connu)
+            // 3. Circuit et date prévue : tout « repassage seul » -> repasseur direct ;
+            //    date = dépôt + délai le plus long. (La base le referait à la validation.)
+            Database.Executer(connexion, transaction,
+                "SELECT fn_finaliser_commande(@id)", Database.P("@id", idCommande));
+
+            // 4. L'avance, APRÈS les lignes (le total est maintenant connu)
             if (avance is not null && avance.Montant > 0)
             {
-                avance.IdCommande = infos.Id;
+                avance.IdCommande = idCommande;
                 avance.Moment = MomentPaiement.Depot;
                 avance.IdPaiement = PaiementRepository.Ajouter(connexion, transaction, avance);
             }
 
-            // On complète l'objet avec ce que la base a calculé
-            commande.IdCommande        = infos.Id;
-            commande.NumeroTicket      = infos.Ticket;
-            commande.Statut            = infos.Statut;
-            commande.DateDepot         = infos.Depot;
-            commande.DateRetraitPrevue = infos.Retrait;
-            commande.AdresseLivraison  = infos.Adresse;
-            commande.FraisLivraison    = infos.Frais;
-            commande.MontantTotal      = Convert.ToInt32(Database.Scalaire(connexion, transaction,
-                "SELECT montant_total FROM commande WHERE id_commande = @id", Database.P("@id", infos.Id)));
-            commande.MontantPaye       = avance?.Montant ?? 0;
+            // 5. On complète l'objet avec ce que la base a calculé
+            Commande lue = Database.LireListe(connexion, transaction,
+                Select("vue_commande_solde") + "WHERE id_commande = @id", VersCommande,
+                Database.P("@id", idCommande))[0];
+            lue.Lignes = commande.Lignes;
+            lue.Paiements = new List<Paiement>();
+            if (avance is not null && avance.Montant > 0)
+                lue.Paiements.Add(avance);
+            CopierDans(lue, commande);
 
-            return infos.Ticket;
+            return commande.NumeroTicket;
         });
     }
 
@@ -181,9 +171,11 @@ public static class CommandeRepository
     /// <summary>Lignes (vêtements) d'une commande, avec le libellé du vêtement.</summary>
     public static List<LigneCommande> LireLignes(int idCommande) =>
         Database.LireListe(
-            "SELECT l.id_ligne, l.id_commande, l.id_type_vetement, l.quantite, l.prix_unitaire, " +
-            "l.observation, tv.libelle " +
-            "FROM ligne_commande l JOIN type_vetement tv ON tv.id_type_vetement = l.id_type_vetement " +
+            "SELECT l.id_ligne, l.id_commande, l.id_type_vetement, l.id_service, l.quantite, l.prix_unitaire, " +
+            "l.observation, tv.libelle, s.nom AS service " +
+            "FROM ligne_commande l " +
+            "JOIN type_vetement tv ON tv.id_type_vetement = l.id_type_vetement " +
+            "JOIN service s ON s.id_service = l.id_service " +
             "WHERE l.id_commande = @id ORDER BY l.id_ligne",
             VersLigne, Database.P("@id", idCommande));
 
@@ -349,6 +341,28 @@ public static class CommandeRepository
         return commande;
     }
 
+    /// <summary>Recopie dans « cible » tout ce que la base a calculé (ticket, statut, dates, montants...).</summary>
+    private static void CopierDans(Commande source, Commande cible)
+    {
+        cible.IdCommande        = source.IdCommande;
+        cible.NumeroTicket      = source.NumeroTicket;
+        cible.NomClient         = source.NomClient;
+        cible.TelephoneClient   = source.TelephoneClient;
+        cible.EmailClient       = source.EmailClient;
+        cible.Services          = source.Services;
+        cible.Prioritaire       = source.Prioritaire;
+        cible.AdresseLivraison  = source.AdresseLivraison;
+        cible.FraisLivraison    = source.FraisLivraison;
+        cible.DateDepot         = source.DateDepot;
+        cible.DateRetraitPrevue = source.DateRetraitPrevue;
+        cible.Statut            = source.Statut;
+        cible.StatutPaiement    = source.StatutPaiement;
+        cible.MontantTotal      = source.MontantTotal;
+        cible.MontantPaye       = source.MontantPaye;
+        cible.Lignes            = source.Lignes;
+        cible.Paiements         = source.Paiements;
+    }
+
     /// <summary>Charge les lignes de chaque commande (le laveur doit voir les vêtements).</summary>
     private static List<Commande> ChargerLignes(List<Commande> commandes)
     {
@@ -366,8 +380,7 @@ public static class CommandeRepository
         NomClient          = r.Texte("nom_client"),
         TelephoneClient    = r.Texte("telephone"),
         EmailClient        = r.Texte("email"),
-        IdService          = r.Int("id_service"),
-        NomService         = r.Texte("service"),
+        Services           = r.Texte("service"),
         Prioritaire        = r.Bool("prioritaire"),
         IdUtilisateur      = r.Int("id_utilisateur"),
         ModeRecuperation   = r.EnumDe<ModeRecuperation>("mode_recuperation"),
@@ -393,9 +406,11 @@ public static class CommandeRepository
         IdLigne         = r.Int("id_ligne"),
         IdCommande      = r.Int("id_commande"),
         IdTypeVetement  = r.Int("id_type_vetement"),
+        IdService       = r.Int("id_service"),
         Quantite        = r.Int("quantite"),
         PrixUnitaire    = r.Int("prix_unitaire"),
         Observation     = r.TexteOuNull("observation"),
-        LibelleVetement = r.Texte("libelle")
+        LibelleVetement = r.Texte("libelle"),
+        NomService      = r.Texte("service")
     };
 }

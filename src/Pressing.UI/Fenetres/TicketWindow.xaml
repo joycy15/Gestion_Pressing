@@ -1,0 +1,19 @@
+<!-- TicketWindow : aperçu et impression du ticket de dépôt (maquette page 4). -->
+<Window x:Class="Pressing.UI.Fenetres.TicketWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Ticket de dépôt" Width="420" Height="760"
+        WindowStartupLocation="CenterOwner" Background="#DCE5E2" FontFamily="Segoe UI">
+    <DockPanel Margin="18">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+            <Button Content="Imprimer" Style="{StaticResource BoutonPrimaire}" Width="150" Click="Imprimer_Click" Margin="0,0,8,0"/>
+            <Button Content="Fermer" Width="150" IsCancel="True" Click="Fermer_Click"/>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <!-- Le ticket lui-même : c'est ce bloc qui est imprimé -->
+            <Border x:Name="ticket" Background="White" Padding="20" Width="340">
+                <StackPanel x:Name="lignes" TextBlock.FontFamily="Consolas" TextBlock.FontSize="12"/>
+            </Border>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

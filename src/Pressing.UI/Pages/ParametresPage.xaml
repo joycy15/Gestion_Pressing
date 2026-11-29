@@ -1,0 +1,154 @@
+<!--
+  ParametresPage (maquette page 13) : réservé à l'administrateur.
+  Onglets : Employés · Services · Vêtements · Tarifs · Réglages
+  (délais d'avertissement et de grâce, frais de livraison, pressing, SMTP).
+  Le mot de passe de l'email n'apparaît jamais ici : il est dans appsettings.json.
+-->
+<UserControl x:Class="Pressing.UI.Pages.ParametresPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <TabControl Background="White" BorderBrush="{StaticResource Ligne}" Padding="16">
+
+        <!-- ============ Employés ============ -->
+        <TabItem Header="  Employés  ">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="330"/>
+                </Grid.ColumnDefinitions>
+                <DataGrid x:Name="grilleUtilisateurs" SelectionChanged="Utilisateur_Selection" Margin="0,0,16,0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="NOM" Binding="{Binding Nom}" Width="*"/>
+                        <DataGridTextColumn Header="IDENTIFIANT" Binding="{Binding Login}" Width="*"/>
+                        <DataGridTextColumn Header="RÔLE" Binding="{Binding Role, Converter={StaticResource EnumVersLibelle}}" Width="*"/>
+                        <DataGridCheckBoxColumn Header="ACTIF" Binding="{Binding Actif}" Width="60" IsReadOnly="True"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Column="1">
+                    <TextBlock x:Name="lblFormUtilisateur" Text="Nouvel employé" Style="{StaticResource Section}"/>
+                    <TextBlock Text="Nom" Style="{StaticResource Etiquette}"/>
+                    <TextBox x:Name="txtNomU"/>
+                    <TextBlock Text="Identifiant de connexion" Style="{StaticResource Etiquette}"/>
+                    <TextBox x:Name="txtLogin"/>
+                    <TextBlock Text="Rôle" Style="{StaticResource Etiquette}"/>
+                    <ComboBox x:Name="cmbRole"/>
+                    <CheckBox x:Name="chkActifU" Content="Compte actif" IsChecked="True" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="lblMdp" Text="Mot de passe (6 caractères minimum)" Style="{StaticResource Etiquette}"/>
+                    <PasswordBox x:Name="txtMdpU"/>
+                    <Button Content="Enregistrer" Style="{StaticResource BoutonPrimaire}" Margin="0,14,0,0" Click="EnregistrerUtilisateur_Click"/>
+                    <Button x:Name="btnReinit" Content="Réinitialiser le mot de passe" Margin="0,8,0,0" Click="Reinitialiser_Click"/>
+                    <Button Content="Nouveau" Margin="0,8,0,0" Click="NouvelUtilisateur_Click"/>
+                    <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="Pas de suppression : on désactive un compte. Le dernier administrateur actif est protégé."/>
+                </StackPanel>
+            </Grid>
+        </TabItem>
+
+        <!-- ============ Services ============ -->
+        <TabItem Header="  Services  ">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="330"/>
+                </Grid.ColumnDefinitions>
+                <DataGrid x:Name="grilleServices" SelectionChanged="Service_Selection" Margin="0,0,16,0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="SERVICE" Binding="{Binding Nom}" Width="*"/>
+                        <DataGridTextColumn Header="CIRCUIT" Binding="{Binding Circuit, Converter={StaticResource EnumVersLibelle}}" Width="*"/>
+                        <DataGridTextColumn Header="DÉLAI (J)" Binding="{Binding DelaiJours}" Width="75"/>
+                        <DataGridCheckBoxColumn Header="EXPRESS" Binding="{Binding Prioritaire}" Width="70" IsReadOnly="True"/>
+                        <DataGridCheckBoxColumn Header="ACTIF" Binding="{Binding Actif}" Width="60" IsReadOnly="True"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Column="1">
+                    <TextBlock x:Name="lblFormService" Text="Nouveau service" Style="{StaticResource Section}"/>
+                    <TextBlock Text="Nom" Style="{StaticResource Etiquette}"/>
+                    <TextBox x:Name="txtNomS"/>
+                    <TextBlock Text="Circuit" Style="{StaticResource Etiquette}"/>
+                    <ComboBox x:Name="cmbCircuit"/>
+                    <TextBlock Text="Délai (jours)" Style="{StaticResource Etiquette}"/>
+                    <TextBox x:Name="txtDelai"/>
+                    <CheckBox x:Name="chkPrioritaire" Content="Express (prioritaire à l'atelier)" Margin="0,10,0,0"/>
+                    <CheckBox x:Name="chkActifS" Content="Service proposé au dépôt" IsChecked="True" Margin="0,6,0,0"/>
+                    <Button Content="Enregistrer" Style="{StaticResource BoutonPrimaire}" Margin="0,14,0,0" Click="EnregistrerService_Click"/>
+                    <Button Content="Nouveau" Margin="0,8,0,0" Click="NouveauService_Click"/>
+                </StackPanel>
+            </Grid>
+        </TabItem>
+
+        <!-- ============ Vêtements ============ -->
+        <TabItem Header="  Vêtements  ">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="330"/>
+                </Grid.ColumnDefinitions>
+                <DataGrid x:Name="grilleVetements" SelectionChanged="Vetement_Selection" Margin="0,0,16,0">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="VÊTEMENT" Binding="{Binding Libelle}" Width="*"/>
+                        <DataGridCheckBoxColumn Header="ACTIF" Binding="{Binding Actif}" Width="60" IsReadOnly="True"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Grid.Column="1">
+                    <TextBlock x:Name="lblFormVetement" Text="Nouveau vêtement" Style="{StaticResource Section}"/>
+                    <TextBlock Text="Libellé" Style="{StaticResource Etiquette}"/>
+                    <TextBox x:Name="txtLibelle"/>
+                    <CheckBox x:Name="chkActifV" Content="Proposé au dépôt" IsChecked="True" Margin="0,10,0,0"/>
+                    <Button Content="Enregistrer" Style="{StaticResource BoutonPrimaire}" Margin="0,14,0,0" Click="EnregistrerVetement_Click"/>
+                    <Button Content="Nouveau" Margin="0,8,0,0" Click="NouveauVetement_Click"/>
+                </StackPanel>
+            </Grid>
+        </TabItem>
+
+        <!-- ============ Tarifs ============ -->
+        <TabItem Header="  Tarifs  ">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition Width="330"/>
+                </Grid.ColumnDefinitions>
+                <DockPanel Margin="0,0,16,0">
+                    <ComboBox x:Name="cmbFiltreService" DockPanel.Dock="Top" Margin="0,0,0,10" SelectionChanged="FiltreTarif_Changed"/>
+                    <DataGrid x:Name="grilleTarifs" SelectionChanged="Tarif_Selection">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="VÊTEMENT" Binding="{Binding NomVetement}" Width="*"/>
+                            <DataGridTextColumn Header="SERVICE" Binding="{Binding NomService}" Width="*"/>
+                            <DataGridTextColumn Header="PRIX" Binding="{Binding Prix, Converter={StaticResource MontantVersFcfa}}" Width="110"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Prix d'un vêtement pour un service" Style="{StaticResource Section}"/>
+                    <TextBlock Text="Service" Style="{StaticResource Etiquette}"/>
+                    <ComboBox x:Name="cmbTarifService" DisplayMemberPath="Nom"/>
+                    <TextBlock Text="Vêtement" Style="{StaticResource Etiquette}"/>
+                    <ComboBox x:Name="cmbTarifVetement" DisplayMemberPath="Libelle"/>
+                    <TextBlock Text="Prix (FCFA)" Style="{StaticResource Etiquette}"/>
+                    <TextBox x:Name="txtPrix"/>
+                    <Button Content="Enregistrer le prix" Style="{StaticResource BoutonPrimaire}" Margin="0,14,0,0" Click="EnregistrerTarif_Click"/>
+                    <Button Content="Supprimer ce tarif" Style="{StaticResource BoutonDanger}" Margin="0,8,0,0" Click="SupprimerTarif_Click"/>
+                    <TextBlock Style="{StaticResource Discret}" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="Au dépôt, seuls les vêtements qui ont un prix pour le service choisi sont proposés. Changer un prix ne modifie pas les commandes déjà enregistrées."/>
+                </StackPanel>
+            </Grid>
+        </TabItem>
+
+        <!-- ============ Réglages ============ -->
+        <TabItem Header="  Délais, frais et pressing  ">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
+                    <Button Content="Enregistrer les réglages" Style="{StaticResource BoutonPrimaire}" Click="EnregistrerParametres_Click"/>
+                    <TextBlock Style="{StaticResource Discret}" VerticalAlignment="Center" Margin="12,0,0,0"
+                               Text="Le mot de passe SMTP n'est jamais enregistré ici : il se met dans appsettings.json (non publié sur GitHub)."/>
+                </StackPanel>
+                <DataGrid x:Name="grilleParametres" IsReadOnly="False">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="RÉGLAGE" Binding="{Binding Description}" Width="1.4*" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="VALEUR (double-clic pour modifier)" Binding="{Binding Valeur, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                        <DataGridTextColumn Header="CLÉ" Binding="{Binding Cle}" Width="*" IsReadOnly="True"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </TabItem>
+    </TabControl>
+</UserControl>

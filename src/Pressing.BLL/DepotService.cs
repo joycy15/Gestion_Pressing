@@ -1,139 +1,130 @@
-﻿using Pressing.DAL;
+// =====================================================================
+//  DepotService.cs  —  Nouveau dépôt   (partie Membre 3, comptoir)
+// ---------------------------------------------------------------------
+//  Une commande = un client + des vêtements, CHAQUE vêtement avec SON
+//  service (une commande peut donc mélanger lavage, express, à sec et
+//  repassage seul). Le prix de chaque ligne vient de la grille de tarifs
+//  (vêtement × service) et est copié dans la commande (RG4).
+//
+//  Calculé par la base à l'enregistrement :
+//    - numéro de ticket ;
+//    - date prévue = dépôt + délai le PLUS LONG des services choisis ;
+//    - circuit : tout en « repassage seul » -> directement au repasseur,
+//      sinon la commande passe d'abord par le laveur ;
+//    - express (prioritaire) dès qu'un vêtement est en lavage express ;
+//    - total = vêtements + frais de livraison ; statut de paiement.
+//
+//  Le calcul fait ici (TotalEstime, DatePrevue) sert seulement à
+//  l'affichage PENDANT la saisie.
+// =====================================================================
+
+using Pressing.DAL;
 using Pressing.Models;
 
 namespace Pressing.BLL;
 
+/// <summary>Préparation et enregistrement d'un dépôt.</summary>
 public static class DepotService
 {
-    public const string CleFraisLivraison = "FraisLivraison";
-    public const int FraisLivraisonParDefaut = 1000;
+    /// <summary>Services proposés au dépôt (actifs).</summary>
+    public static List<Service> Services() => CatalogueRepository.ListerServices(actifsSeulement: true);
 
-    public static List<Service> ListerServicesActifs() =>
-        CatalogueRepository.ListerServices(actifsSeulement: true);
+    /// <summary>Vêtements proposés pour un service, avec leur prix.</summary>
+    public static List<Tarif> TarifsDuService(int idService) => CatalogueRepository.ListerTarifsDuService(idService);
 
-    public static List<TypeVetement> ListerTypesVetementActifs() =>
-        CatalogueRepository.ListerTypesVetement(actifsSeulement: true);
+    /// <summary>Frais de livraison par défaut (paramètre FraisLivraison).</summary>
+    public static int FraisLivraisonParDefaut() =>
+        Math.Max(0, ParametreRepository.LireEntier(Parametre.FraisLivraison, 1000));
 
-    public static int ObtenirFraisLivraisonParDefaut() =>
-        Math.Max(0, ParametreRepository.LireEntier(CleFraisLivraison, FraisLivraisonParDefaut));
-
-    public static int? ObtenirPrixUnitaire(int idTypeVetement, int idService) =>
-        CatalogueRepository.Prix(idTypeVetement, idService);
-
-    public static LigneCommande ConstruireLigne(
-        TypeVetement typeVetement,
-        Service service,
-        int quantite,
-        string? observation)
+    /// <summary>Crée une ligne « quantité × vêtement » pour un service, au prix de la grille.</summary>
+    public static LigneCommande CreerLigne(Tarif tarif, int quantite, string? observation) => new()
     {
-        if (quantite <= 0)
-            throw new ArgumentException("La quantité doit être supérieure à zéro.", nameof(quantite));
+        IdTypeVetement = tarif.IdTypeVetement,
+        LibelleVetement = tarif.NomVetement,
+        IdService = tarif.IdService,
+        NomService = tarif.NomService,
+        PrixUnitaire = tarif.Prix,
+        Quantite = Math.Max(1, quantite),
+        Observation = string.IsNullOrWhiteSpace(observation) ? null : observation.Trim()
+    };
 
-        int? prixGrille = CatalogueRepository.Prix(typeVetement.IdTypeVetement, service.IdService);
-        if (!prixGrille.HasValue || prixGrille.Value < 0)
-            throw new InvalidOperationException(
-                $"Aucun tarif n'est configuré pour « {typeVetement.Libelle} » avec le service « {service.Nom} ».");
+    /// <summary>Total affiché pendant la saisie : vêtements + frais si livraison.</summary>
+    public static int TotalEstime(IEnumerable<LigneCommande> lignes, ModeRecuperation mode, int frais) =>
+        lignes.Sum(l => l.SousTotal) + (mode == ModeRecuperation.Livraison ? Math.Max(0, frais) : 0);
 
-        return new LigneCommande
-        {
-            IdTypeVetement = typeVetement.IdTypeVetement,
-            LibelleVetement = typeVetement.Libelle,
-            Quantite = quantite,
-            PrixUnitaire = prixGrille.Value,
-            Observation = string.IsNullOrWhiteSpace(observation) ? null : observation.Trim()
-        };
+    /// <summary>Date prévue affichée pendant la saisie : aujourd'hui + délai le plus long.</summary>
+    public static DateTime DatePrevue(IEnumerable<LigneCommande> lignes, IEnumerable<Service> services)
+    {
+        var delais = lignes.Select(l => services.FirstOrDefault(s => s.IdService == l.IdService)?.DelaiJours ?? 0);
+        return DateTime.Today.AddDays(delais.DefaultIfEmpty(0).Max());
     }
 
-    public static int CalculerTotalDepot(
-        IEnumerable<LigneCommande> lignes,
-        ModeRecuperation modeRecuperation,
-        int? fraisLivraisonSaisis = null)
-    {
-        int totalVetements = lignes.Sum(l => l.Quantite * l.PrixUnitaire);
-        if (modeRecuperation != ModeRecuperation.Livraison)
-            return totalVetements;
+    /// <summary>Vrai si tous les vêtements sont en « repassage seul » (commande envoyée au repasseur).</summary>
+    public static bool ToutEnRepassageSeul(IEnumerable<LigneCommande> lignes, IEnumerable<Service> services) =>
+        lignes.Any() && lignes.All(l => services.FirstOrDefault(s => s.IdService == l.IdService)?.Circuit == Circuit.RepassageSeul);
 
-        int frais = fraisLivraisonSaisis ?? ObtenirFraisLivraisonParDefaut();
-        return totalVetements + Math.Max(0, frais);
-    }
-
-    public static DateTime CalculerDateRetraitPrevue(Service service, DateTime? dateDepot = null)
-    {
-        DateTime baseDate = dateDepot ?? DateTime.Now;
-        int delaiJours = Math.Max(0, service.DelaiJours);
-        return baseDate.AddDays(delaiJours);
-    }
-
-    public static string? ResoudreAdresseLivraison(Client client, ModeRecuperation mode, string? adresseSaisie)
-    {
-        if (mode != ModeRecuperation.Livraison)
-            return null;
-
-        if (!string.IsNullOrWhiteSpace(adresseSaisie))
-            return adresseSaisie.Trim();
-
-        if (!string.IsNullOrWhiteSpace(client.Adresse))
-            return client.Adresse.Trim();
-
-        return null;
-    }
-
-    public static (bool Succes, string Message, string? NumeroTicket) EnregistrerDepot(
+    /// <summary>
+    /// Enregistre le dépôt (commande + lignes + avance) en une seule transaction.
+    /// Renvoie la commande complète (ticket, date prévue, total) pour imprimer le ticket.
+    /// </summary>
+    public static Resultat<Commande> Enregistrer(
         Client? client,
-        Service? service,
-        int idUtilisateur,
-        ModeRecuperation modeRecuperation,
-        string? adresseLivraisonSaisie,
-        int? fraisLivraisonSaisis,
-        IList<LigneCommande> lignes)
+        IList<LigneCommande> lignes,
+        ModeRecuperation mode,
+        string? adresseLivraison,
+        int? fraisLivraison,
+        int avance,
+        ModePaiement modeAvance)
     {
-        if (client is null || client.IdClient <= 0)
-            return (false, "Veuillez sélectionner un client avant d'enregistrer le dépôt.", null);
-
-        if (service is null || service.IdService <= 0)
-            return (false, "Veuillez sélectionner un service.", null);
-
-        if (idUtilisateur <= 0)
-            return (false, "Utilisateur caissier invalide.", null);
-
-        if (lignes is null || lignes.Count == 0)
-            return (false, "Ajoutez au moins un vêtement à la commande.", null);
-
+        if (!Session.APermis(RoleUtilisateur.Caissier))
+            return Resultat<Commande>.Echec("Seuls le caissier et l'administrateur enregistrent les dépôts.");
+        if (client is null || client.IdClient == 0)
+            return Resultat<Commande>.Echec("Choisissez d'abord le client.");
+        if (lignes.Count == 0)
+            return Resultat<Commande>.Echec("Ajoutez au moins un vêtement.");
         if (lignes.Any(l => l.Quantite <= 0))
-            return (false, "Chaque ligne de vêtement doit avoir une quantité supérieure à zéro.", null);
+            return Resultat<Commande>.Echec("Chaque quantité doit être supérieure à zéro.");
 
-        string? adresseLivraison = ResoudreAdresseLivraison(client, modeRecuperation, adresseLivraisonSaisie);
-        if (modeRecuperation == ModeRecuperation.Livraison && string.IsNullOrWhiteSpace(adresseLivraison))
-            return (false, "Une adresse de livraison est obligatoire pour le mode Livraison.", null);
+        string? adresse = mode == ModeRecuperation.Livraison
+            ? (string.IsNullOrWhiteSpace(adresseLivraison) ? client.Adresse : adresseLivraison.Trim())
+            : null;
+        if (mode == ModeRecuperation.Livraison && string.IsNullOrWhiteSpace(adresse))
+            return Resultat<Commande>.Echec("Pour une livraison, saisissez l'adresse (le client n'en a pas sur sa fiche).");
 
-        int fraisLivraison = modeRecuperation == ModeRecuperation.Livraison
-            ? Math.Max(0, fraisLivraisonSaisis ?? ObtenirFraisLivraisonParDefaut())
-            : 0;
+        int frais = mode == ModeRecuperation.Livraison ? Math.Max(0, fraisLivraison ?? FraisLivraisonParDefaut()) : 0;
+        int total = TotalEstime(lignes, mode, frais);
+        if (avance < 0)
+            return Resultat<Commande>.Echec("L'avance ne peut pas être négative.");
+        if (avance > total)
+            return Resultat<Commande>.Echec($"L'avance ({Libelles.Fcfa(avance)}) dépasse le total ({Libelles.Fcfa(total)}).");
 
         var commande = new Commande
         {
             IdClient = client.IdClient,
-            IdService = service.IdService,
-            IdUtilisateur = idUtilisateur,
-            ModeRecuperation = modeRecuperation,
-            AdresseLivraison = adresseLivraison,
-            FraisLivraison = fraisLivraison,
-            DateDepot = DateTime.Now,
-            DateRetraitPrevue = CalculerDateRetraitPrevue(service),
+            IdUtilisateur = Session.IdCourant,
+            ModeRecuperation = mode,
+            AdresseLivraison = adresse,
+            FraisLivraison = mode == ModeRecuperation.Livraison ? frais : null,
             Lignes = lignes.ToList()
         };
 
-        commande.MontantTotal = CalculerTotalDepot(commande.Lignes, modeRecuperation, fraisLivraison);
+        Paiement? paiement = avance > 0
+            ? new Paiement { IdUtilisateur = Session.IdCourant, Montant = avance, ModePaiement = modeAvance, Moment = MomentPaiement.Depot }
+            : null;
 
         try
         {
-            string numeroTicket = CommandeRepository.Creer(commande, avance: null);
-            commande.NumeroTicket = numeroTicket;
-            return (true, $"Dépôt enregistré. Ticket généré : {numeroTicket}.", numeroTicket);
+            CommandeRepository.Creer(commande, paiement);
+            string suite = commande.Statut == StatutCommande.EnRepassage
+                ? "envoyée directement au repasseur (repassage seul)"
+                : "envoyée au laveur";
+            if (mode == ModeRecuperation.Livraison)
+                suite += " ; le livreur est prévenu";
+            return Resultat<Commande>.Succes(commande, $"Commande {commande.NumeroTicket} enregistrée, {suite}.");
         }
         catch (Exception ex)
         {
-            return (false, $"Erreur lors de l'enregistrement du dépôt : {ex.Message}", null);
+            return Resultat<Commande>.Depuis(ex);
         }
     }
 }

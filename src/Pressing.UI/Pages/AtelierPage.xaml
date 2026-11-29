@@ -1,0 +1,77 @@
+<!--
+  AtelierPage (maquette pages 6 et 7) : une seule page pour l'atelier.
+    - mode Lavage    : colonnes « À laver » et « En lavage » (laveur) ;
+    - mode Repassage : commandes lavées et « repassage seul » (repasseur).
+  Chaque carte montre les vêtements avec LEUR service et un gros bouton d'action.
+-->
+<UserControl x:Class="Pressing.UI.Pages.AtelierPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolVersVisible"/>
+
+        <!-- Une carte de commande -->
+        <DataTemplate x:Key="CarteCommande">
+            <Border Style="{StaticResource Carte}" Width="420" Margin="0,0,12,12" Padding="14"
+                    BorderBrush="{Binding Bordure}" BorderThickness="{Binding Epaisseur}">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="{Binding Commande.NumeroTicket}" FontFamily="Consolas" Foreground="{StaticResource TexteDoux}"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Border Background="{StaticResource SafranClair}" CornerRadius="6" Padding="6,1" Margin="4,0,0,0"
+                                    Visibility="{Binding Commande.Prioritaire, Converter={StaticResource BoolVersVisible}}">
+                                <TextBlock Text="EXPRESS" FontSize="11" FontWeight="Bold" Foreground="#8A5A00"/>
+                            </Border>
+                            <Border Background="#E3ECEA" CornerRadius="6" Padding="6,1" Margin="4,0,0,0"
+                                    Visibility="{Binding Commande.EstALivrer, Converter={StaticResource BoolVersVisible}}">
+                                <TextBlock Text="Livraison" FontSize="11" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding Commande.NomClient}" FontSize="16" FontWeight="Bold" Margin="0,4,0,4"/>
+                    <ItemsControl ItemsSource="{Binding Commande.Lignes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,1">
+                                    <TextBlock Text="{Binding}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Observation}" Style="{StaticResource Discret}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Infos}" Style="{StaticResource Discret}" Margin="0,6,0,0"/>
+                    <Button Content="{Binding Action}" Tag="{Binding}" Style="{StaticResource BoutonPrimaire}"
+                            Height="42" Margin="0,10,0,0" Click="Action_Click"/>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+
+        <ItemsPanelTemplate x:Key="EnLigne">
+            <WrapPanel/>
+        </ItemsPanelTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Bandeau des nouvelles commandes (notifications du rôle) -->
+        <Border x:Name="bandeau" DockPanel.Dock="Top" Background="{StaticResource Petrole}" CornerRadius="12"
+                Padding="14,10" Margin="0,0,0,14" Visibility="Collapsed">
+            <Grid>
+                <TextBlock x:Name="lblBandeau" Foreground="White" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,180,0"/>
+                <Button Content="Marquer comme vues" HorizontalAlignment="Right" Style="{StaticResource BoutonSafran}" Click="Vues_Click"/>
+            </Grid>
+        </Border>
+        <Button DockPanel.Dock="Top" Content="Actualiser" HorizontalAlignment="Right" Height="32" Margin="0,0,0,10" Click="Actualiser_Click"/>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock x:Name="lblColonne1" Style="{StaticResource Section}"/>
+                <ItemsControl x:Name="liste1" ItemTemplate="{StaticResource CarteCommande}" ItemsPanel="{StaticResource EnLigne}"/>
+                <TextBlock x:Name="lblVide1" Text="Rien pour le moment." Style="{StaticResource Discret}" Margin="0,0,0,12"/>
+
+                <TextBlock x:Name="lblColonne2" Style="{StaticResource Section}" Margin="0,10,0,8"/>
+                <ItemsControl x:Name="liste2" ItemTemplate="{StaticResource CarteCommande}" ItemsPanel="{StaticResource EnLigne}"/>
+                <TextBlock x:Name="lblVide2" Text="Rien pour le moment." Style="{StaticResource Discret}"/>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pressing.UI : l'application de bureau (WPF). C'est le projet à lancer. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Pressing.UI</RootNamespace>
+    <AssemblyName>PressiGest</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Pressing.Models\Pressing.Models.csproj" />
+    <ProjectReference Include="..\Pressing.DAL\Pressing.DAL.csproj" />
+    <ProjectReference Include="..\Pressing.BLL\Pressing.BLL.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Configuration locale (mots de passe) : copiée à côté de l'exe, jamais envoyée sur GitHub.
+         Créez-la en copiant appsettings.example.json (racine du dépôt) dans ce dossier. -->
+    <None Include="appsettings.json" Condition="Exists('appsettings.json')" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

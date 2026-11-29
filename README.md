@@ -1,7 +1,7 @@
 # PressiGest – Gestion de pressing
 
 Application de bureau Windows qui suit chaque vêtement **du dépôt au retrait ou à la livraison** :
-le caissier enregistre la commande avec son service et le choix du client (retrait au pressing
+le caissier enregistre la commande — **un ou plusieurs vêtements, chacun avec son service** — et le choix du client (retrait au pressing
 ou livraison à domicile), l'application l'envoie au laveur ou directement au repasseur,
 le client reçoit un email quand sa commande est prête, le livreur apporte les commandes
 à livrer, et une commande non retirée un mois après est annoncée puis vendue.
@@ -17,11 +17,11 @@ Référence fonctionnelle : **Cahier des charges v2** (dossier `docs/`).
 | --- | --- |
 | Connexion et utilisateurs | Connexion par identifiant, 5 rôles, menu adapté au rôle |
 | Clients | Fiche client (téléphone et email obligatoires), adresse, historique, reste à payer |
-| Services et tarifs | 4 services, prix fixe par vêtement **et** par service (grille de tarifs) |
-| Dépôt | Client, service, vêtements, **retrait ou livraison**, total automatique, paiement, ticket imprimé |
+| Services et tarifs | 4 services, prix fixe par vêtement **et** par service (grille de tarifs) ; une commande peut mélanger plusieurs services |
+| Dépôt | Client, vêtements avec **un service par vêtement**, **retrait ou livraison**, total automatique, paiement, ticket imprimé |
 | Atelier | Files du laveur et du repasseur, express en premier, notification à chaque nouvelle commande |
 | Paiements | Seulement notés : espèces, Orange Money, MTN Mobile Money ; au dépôt, au retrait ou au livreur |
-| Retrait | Recherche par ticket ou téléphone, paiement du reste, validation |
+| Retrait | Recherche par ticket ou téléphone, vérification des articles, paiement du reste, validation |
 | Livraison | File du livreur dès le dépôt, notifications, départ, paiement du reste, « Livrée » ou échec |
 | Emails | « Commande prête » et « Avertissement de mise en vente », envoyés automatiquement |
 | Ventes | Vente des vêtements non retirés après avertissement et délai de grâce |
@@ -63,6 +63,18 @@ Annulée : possible avant le retrait, le départ en livraison ou la vente (admin
 - **30 jours** après « Prête » sans retrait → email d'avertissement, statut **Avertie**.
 - **7 jours** de grâce après l'avertissement → l'administrateur peut marquer la commande **Vendue**.
 
+### Une commande, plusieurs services
+
+Chaque **ligne** de la commande (un type de vêtement × une quantité) porte **son propre service** :
+3 chemises en *Lavage + repassage* et 1 robe en *Nettoyage à sec* font une seule commande, un seul ticket.
+
+- **Prix** de la ligne = tarif (vêtement, service) au moment du dépôt (figé ensuite).
+- **Date prévue** = date de dépôt + **le plus long délai** des services de la commande.
+- **Express** : la commande est prioritaire à l'atelier dès qu'un vêtement est en *Lavage express*.
+- **Circuit** : si **tous** les vêtements sont en *Repassage seul*, la commande va directement au repasseur ;
+  sinon elle passe d'abord par le laveur (les vêtements « repassage seul » attendent avec le reste).
+- Les vêtements ne sont plus modifiables dès que le traitement a commencé (erreur `PR006`).
+
 ---
 
 ## Technologies
@@ -70,7 +82,7 @@ Annulée : possible avant le retrait, le départ en livraison ou la vente (admin
 | Élément | Choix |
 | --- | --- |
 | Langage, plateforme | C#, **.NET 10** |
-| Interface | Windows Forms |
+| Interface | **WPF** (XAML), une seule application pour tous les rôles |
 | Base de données | **PostgreSQL 16+**, outil pgAdmin 4 |
 | Accès aux données | ADO.NET avec **Npgsql**, requêtes paramétrées |
 | Emails | SMTP (ex. Gmail + mot de passe d'application), bibliothèque **MailKit** |
@@ -87,13 +99,13 @@ Gestion_Pressing/
 │   ├── Pressing.Models/      Classes des tables + énumérations
 │   ├── Pressing.DAL/         Connexion PostgreSQL, requêtes, transactions
 │   ├── Pressing.BLL/         Règles de gestion, mots de passe, envoi des emails
-│   └── Pressing.UI/          Écrans Windows Forms (projet de démarrage)
+│   └── Pressing.UI/          Application WPF « PressiGest » (projet de démarrage)
 ├── appsettings.example.json  Modèle de configuration (sans mot de passe)
 ├── .gitignore
 └── README.md
 ```
 
-**Règle d'architecture :** `UI → BLL → DAL → base`. Aucune requête SQL dans les formulaires.
+**Règle d'architecture :** `UI → BLL → DAL → base`. Aucune requête SQL dans les écrans.
 
 ---
 
@@ -107,10 +119,16 @@ Gestion_Pressing/
    git switch pressing
    ```
 3. Dans **pgAdmin** : créer la base `pressing_db`, puis dans son *Query Tool* exécuter dans l'ordre les scripts du dossier `database/`.
-4. Copier `appsettings.example.json` en **`src/Pressing.UI/appsettings.json`**, mettre votre mot de passe PostgreSQL
-   (et les identifiants du compte email), puis dans Visual Studio : *Propriétés → Copier dans le répertoire de sortie : Copier si plus récent*.
+4. Copier `appsettings.example.json` en **`src/Pressing.UI/appsettings.json`** et y mettre votre mot de passe PostgreSQL
+   (et le mot de passe d'application du compte email). Le serveur SMTP et l'adresse d'envoi se règlent dans l'application (Paramètres).
    **Ce fichier ne va jamais sur GitHub.**
-5. Ouvrir la solution, définir **Pressing.UI** comme projet de démarrage, lancer avec **F5**.
+5. Ouvrir `Gestion_Pressing.slnx`, définir **Pressing.UI** comme projet de démarrage, lancer avec **F5**.
+   En ligne de commande :
+   ```bash
+   dotnet build Gestion_Pressing.slnx
+   dotnet run --project src/Pressing.UI/Pressing.UI.csproj
+   ```
+   (`appsettings.json` est copié automatiquement à côté de `PressiGest.exe` s'il est présent dans `src/Pressing.UI/`.)
 
 ### Comptes de test
 

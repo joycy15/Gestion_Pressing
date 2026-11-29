@@ -1,0 +1,69 @@
+<!--
+  ConnexionWindow : écran de connexion (maquette page 1).
+  À gauche : présentation sur fond pétrole. À droite : identifiant + mot de passe.
+  Pas de création de compte ici : seul l'administrateur crée les comptes (Paramètres).
+-->
+<Window x:Class="Pressing.UI.Fenetres.ConnexionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PressiGest - Connexion" Width="1100" Height="680"
+        WindowStartupLocation="CenterScreen" ResizeMode="CanMinimize"
+        Background="{StaticResource Brume}" FontFamily="Segoe UI">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Présentation -->
+        <Border Background="{StaticResource Petrole}" Padding="44">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
+                    <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource Safran}">
+                        <TextBlock Text="&#xE7BF;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                   Foreground="{StaticResource Petrole}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Margin="10,0,0,0">
+                        <TextBlock Text="PressiGest" Foreground="White" FontWeight="Bold" FontSize="16"/>
+                        <TextBlock Text="Agence principale" Foreground="#A9BDB7" FontSize="11"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Du dépôt au retrait ou à la livraison, chaque article suivi."
+                               Foreground="White" FontSize="38" FontWeight="Bold" TextWrapping="Wrap"/>
+                    <TextBlock Margin="0,18,0,0" Foreground="#C8D7D2" FontSize="14" TextWrapping="Wrap"
+                               Text="Enregistrez les dépôts avec un service par vêtement, suivez le lavage et le repassage, prévenez le client par email quand sa commande est prête et livrez-la s'il le demande."/>
+                </StackPanel>
+                <TextBlock VerticalAlignment="Bottom" Foreground="#8FA8A1" FontSize="12"
+                           Text="Déposée → En lavage → En repassage → Prête → Retirée ou Livrée"/>
+            </Grid>
+        </Border>
+
+        <!-- Formulaire -->
+        <Border Grid.Column="1" Style="{StaticResource Carte}" Width="400" Padding="30"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel>
+                <TextBlock Text="Connexion" Style="{StaticResource Titre}"/>
+                <TextBlock Text="Entrez vos identifiants : le menu s'adapte à votre rôle." Style="{StaticResource SousTitre}" Margin="0,4,0,8"/>
+
+                <TextBlock Text="Identifiant" Style="{StaticResource Etiquette}"/>
+                <TextBox x:Name="txtLogin"/>
+                <TextBlock Text="Mot de passe" Style="{StaticResource Etiquette}"/>
+                <PasswordBox x:Name="txtMotDePasse"/>
+
+                <TextBlock x:Name="lblErreur" Foreground="{StaticResource Corail}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                <Button x:Name="btnConnexion" Content="Se connecter  →" Style="{StaticResource BoutonPrimaire}"
+                        Height="44" Margin="0,12,0,0" Click="Connexion_Click" IsDefault="True"/>
+
+                <Border Style="{StaticResource Encadre}" Margin="0,18,0,0">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Discret}"><Bold>Administrateur</Bold> : tout, y compris comptes, prix, paramètres, annulations et ventes</TextBlock>
+                        <TextBlock Style="{StaticResource Discret}"><Bold>Caissier</Bold> : clients, dépôts, paiements, retraits</TextBlock>
+                        <TextBlock Style="{StaticResource Discret}"><Bold>Laveur</Bold> : file de lavage · <Bold>Repasseur</Bold> : file de repassage</TextBlock>
+                        <TextBlock Style="{StaticResource Discret}"><Bold>Livreur</Bold> : commandes à livrer</TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
