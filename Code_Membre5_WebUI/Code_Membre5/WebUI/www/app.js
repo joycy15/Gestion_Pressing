@@ -53,7 +53,22 @@ function vNotifs(){
  const l=S.d.emails;
  return tabs+`<div class="card tw">${l.length?`<table><thead><tr><th>Ticket</th><th>Type</th><th>Destinataire</th><th>Date</th><th>Résultat</th><th></th></tr></thead><tbody>${l.map(e=>`<tr style="cursor:default"><td class="mono">${e.ticket}</td><td>${e.type==='CommandePrete'?'Commande prête':'Avertissement'}${e.manuel?' <span class="badge">manuel</span>':''}</td><td>${esc(e.destinataire)}</td><td>${dt(e.date)}</td><td><span class="badge b-${e.envoye?'ok':'ko'}" title="${esc(e.erreur)}">${e.envoye?'Envoyé':'Échec'}</span></td><td class="r"><button class="btn ghost" data-re="${e.id}">Renvoyer</button></td></tr>`).join('')}</tbody></table>`:empty('✉','Journal vide','Les emails apparaissent ici dès qu\'une commande passe à « Prête » (bouton Synchroniser).')}</div>`;
 }
-function vLogin(){return `<div class="login"><div class="card lc"><div class="logo big">P</div><h2>PressiGest</h2><p class="muted">Connectez-vous avec votre compte employé</p>${S.err?`<div class="alert">${esc(S.err)}</div>`:''}<label class="f">Identifiant<input id="lg" autocomplete="username" value="${esc(S.lg)}"></label><label class="f">Mot de passe<input id="pw" type="password" autocomplete="current-password"></label><button class="btn" id="login">Se connecter</button></div></div>`}
+const ic={u:'<svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 20a8 8 0 0116 0"/></svg>',k:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',e:'<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'};
+function vLogin(){return `<div class="auth-wrap">
+ <aside class="hero">
+  <div class="hbrand"><span class="logo">P</span><b>PressiGest</b></div>
+  <div class="htext"><h2>Votre pressing,<br>du dépôt au retrait.</h2><p>Retraits, paiements, emails clients et ventes : tout est suivi en temps réel.</p>
+   <ul><li>Retrait et encaissement en quelques clics</li><li>Emails « commande prête » automatiques</li><li>Alertes et ventes des vêtements non retirés</li></ul></div>
+  <small class="hfoot">© PressiGest · Gestion de pressing</small>
+ </aside>
+ <section class="pane"><div class="card lc" id="lbox">
+  <span class="logo sm">P</span><h1>Connexion</h1><p>Accédez à votre espace de gestion</p>
+  <div class="alert" id="err" role="alert" ${S.err?'':'hidden'}>${esc(S.err)}</div>
+  <label class="f">Identifiant<span class="inp">${ic.u}<input id="lg" autocomplete="username" placeholder="ex. caissier1" value="${esc(S.lg)}"></span></label>
+  <label class="f">Mot de passe<span class="inp">${ic.k}<input id="pw" type="password" autocomplete="current-password" placeholder="Votre mot de passe"><button class="eye" id="eye" type="button" title="Afficher / masquer">${ic.e}</button></span></label>
+  <button class="btn big" id="login"><span class="bt">Se connecter</span><i class="sp"></i></button>
+  ${S.db?`<div class="st"><i></i>Base de données « ${esc(S.db)} » disponible</div>`:''}
+ </div></section></div>`}
 const vNone=()=>`<div class="card">${empty('◧','Aucun écran pour votre rôle','Ce module gère les retraits, ventes et notifications (caissier et administrateur).')}</div>`;
 function render(){
  document.body.classList.toggle('auth',!S.user);
@@ -81,14 +96,26 @@ document.addEventListener('click',e=>{
  if(g('[data-re]')){const m=S.d.emails.find(x=>x.id==g('[data-re]').dataset.re);return act(()=>call('renvoyer',{ticket:m.ticket,type:m.type}),'Tentative de renvoi enregistrée dans le journal.')}
  if(g('#sim'))return act(()=>call('sync'),'Synchronisation terminée.');
  if(g('#login'))return connexion();
+ if(g('#eye')){const p=$('#pw'),on=p.type==='password';p.type=on?'text':'password';g('#eye').classList.toggle('on',on);return p.focus()}
  if(g('#logout'))return call('logout').then(()=>{S.user=null;S.err='';S.lg='';S.q='';S.d={recherche:[],eligibles:[],notifications:[],emails:[]};render()});
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='pw'||e.target.id==='lg'))return connexion();
  if(e.key==='Enter'&&e.target.id==='q'){S.q=e.target.value;refresh().then(()=>{const i=$('#q');i.focus();i.setSelectionRange(i.value.length,i.value.length)})}});
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+function etatConnexion(etat,texte){const b=$('#login');if(!b)return;b.classList.toggle('load',etat==='load');b.classList.toggle('done',etat==='done');b.querySelector('.bt').textContent=texte;
+ ['#lg','#pw'].forEach(s=>$(s).disabled=etat!=='idle')}
+function erreurConnexion(msg){const e=$('#err'),box=$('#lbox');if(!e)return;e.textContent=msg;e.hidden=false;box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');etatConnexion('idle','Se connecter');$('#pw').value='';$('#pw').focus()}
 async function connexion(){
- S.lg=$('#lg').value;
- try{S.user=await call('login',{login:S.lg,motDePasse:$('#pw').value});S.err='';await demarrer()}
- catch(e){S.err=String(e);render()}
+ if(S.busy)return;S.busy=true;S.lg=$('#lg').value;
+ etatConnexion('load','Vérification…');$('#err').hidden=true;
+ try{
+  const [u]=await Promise.all([call('login',{login:S.lg,motDePasse:$('#pw').value}),pause(500)]);
+  S.user=u;S.err='';
+  etatConnexion('done','Bienvenue, '+u.nom.split(' ')[0]);
+  await pause(750);$('.auth-wrap').classList.add('leave');await pause(330);
+  document.body.classList.add('enter');await demarrer();
+ }catch(e){S.err=String(e);erreurConnexion(S.err)}
+ finally{S.busy=false}
 }
 // Au démarrage : synchronisation réelle (avertissements, notifications « à vendre », emails « prête »), puis toutes les heures
 async function demarrer(){S.view='retrait';try{await call('sync')}catch(e){toast(String(e),true)}await refresh()}
