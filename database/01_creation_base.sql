@@ -43,7 +43,7 @@ CREATE TABLE utilisateur (
     mot_de_passe_hash VARCHAR(100) NOT NULL,          -- PBKDF2-SHA256, Base64
     sel               VARCHAR(50)  NOT NULL,          -- sel aléatoire, Base64
     role              VARCHAR(20)  NOT NULL
-        CONSTRAINT ck_utilisateur_role CHECK (role IN ('Administrateur', 'Caissier', 'Laveur', 'Repasseur', 'Livreur')),
+        CONSTRAINT ck_utilisateur_role CHECK (role IN ('Administrateur', 'Caissier', 'Laveur', 'Repasseur', 'Livreur', 'ServiceEmail')),
     actif             BOOLEAN      NOT NULL DEFAULT TRUE,
     date_creation     TIMESTAMP(0) NOT NULL DEFAULT LOCALTIMESTAMP(0)
 );
@@ -164,7 +164,7 @@ CREATE TABLE notification (
     id_notification INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_commande     INT          NOT NULL REFERENCES commande(id_commande) ON DELETE CASCADE,
     pour_role       VARCHAR(20)  NOT NULL
-        CONSTRAINT ck_notification_role CHECK (pour_role IN ('Administrateur', 'Caissier', 'Laveur', 'Repasseur', 'Livreur')),
+        CONSTRAINT ck_notification_role CHECK (pour_role IN ('Administrateur', 'Caissier', 'Laveur', 'Repasseur', 'Livreur', 'ServiceEmail')),
     type            VARCHAR(30)  NOT NULL
         CONSTRAINT ck_notification_type CHECK (type IN
             ('NouvelleCommande', 'EmailEchec', 'AVendre', 'ALivrer', 'PreteALivrer')),

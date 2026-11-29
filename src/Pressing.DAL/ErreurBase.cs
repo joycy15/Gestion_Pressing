@@ -87,7 +87,7 @@ public static class ErreurBase
                 return "Mot de passe PostgreSQL incorrect : corrigez-le dans appsettings.json.";
 
             case PostgresErrorCodes.InvalidCatalogName:     // 3D000
-                return "La base pressing_db n'existe pas : créez-la dans pgAdmin puis lancez les scripts du dossier database.";
+                return "La base indiquee n'existe pas. Verifiez le nom saisi dans la configuration PostgreSQL, puis executez les scripts du dossier database dans cette base.";
 
             default:
                 return "Erreur de la base de données : " + pg.MessageText;

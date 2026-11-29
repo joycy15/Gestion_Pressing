@@ -33,12 +33,29 @@ public static class Configuration
 
     // Le document JSON une fois lu (null tant qu'on ne l'a pas encore lu)
     private static JsonDocument? _document;
+    private static string? _connectionOverride;
 
 
     // ------------------------- Valeurs disponibles -------------------------
 
     /// <summary>Chaîne de connexion PostgreSQL (section ConnectionStrings, clé Pressing).</summary>
-    public static string ChaineConnexion => LireTexte("ConnectionStrings", "Pressing");
+    public static string ChaineConnexion =>
+        _connectionOverride
+        ?? Environment.GetEnvironmentVariable("PRESSING_CONNECTION_STRING")
+        ?? LireTexte("ConnectionStrings", "Pressing");
+
+    public static void DefinirChaineConnexion(string chaine) => _connectionOverride = chaine.Trim();
+
+    public static void EnregistrerChaineConnexion(string chaine)
+    {
+        var contenu = JsonSerializer.Serialize(new
+        {
+            ConnectionStrings = new { Pressing = chaine.Trim() },
+            Email = new { MotDePasse = "A_CONFIGURER" }
+        }, new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, NomFichier), contenu);
+        _document = JsonDocument.Parse(contenu);
+    }
 
     /// <summary>Mot de passe du compte email expéditeur (section Email, clé MotDePasse).</summary>
     public static string MotDePasseEmail => LireTexte("Email", "MotDePasse");

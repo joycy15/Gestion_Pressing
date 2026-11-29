@@ -33,7 +33,8 @@ public enum RoleUtilisateur
     Caissier,         // comptoir : clients, dépôts, paiements, retraits
     Laveur,           // atelier : commence et termine le lavage
     Repasseur,        // atelier : termine le repassage (commande « Prête »)
-    Livreur           // livraison : apporte les commandes chez les clients qui l'ont demandé
+    Livreur,          // livraison : apporte les commandes chez les clients qui l'ont demandé
+    ServiceEmail      // service en charge des emails automatiques
 }
 
 
@@ -178,6 +179,7 @@ public static class Libelles
         RoleUtilisateur.Laveur => "Laveur",
         RoleUtilisateur.Repasseur => "Repasseur",
         RoleUtilisateur.Livreur => "Livreur",
+        RoleUtilisateur.ServiceEmail => "Service e-mail",
         _ => r.ToString()
     };
 
