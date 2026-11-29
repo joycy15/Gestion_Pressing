@@ -1,5 +1,6 @@
 <!-- ClientWindow : ajouter ou modifier un client (téléphone et email obligatoires). -->
 <Window x:Class="Pressing.UI.Fenetres.ClientWindow"
+        Icon="/Assets/PressiGest.ico"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Client" Width="460" SizeToContent="Height"

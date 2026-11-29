@@ -1,0 +1,161 @@
+<!--
+  FinancesPage : suivi financier du pressing (administrateur).
+  Choix de la période, puis :
+    - 5 chiffres clés : recettes, encaissé, ventes de vêtements, facturé, reste à recevoir ;
+    - graphique des recettes (jour par jour, ou mois par mois sur une longue période) ;
+    - répartition par service, par mode de paiement et par moment de paiement ;
+    - journal de toutes les entrées d'argent, exportable en CSV (Excel).
+-->
+<UserControl x:Class="Pressing.UI.Pages.FinancesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <!-- Une ligne de répartition : libellé, montant, barre proportionnelle -->
+        <DataTemplate x:Key="LigneRepartition">
+            <StackPanel Margin="0,0,0,10">
+                <Grid>
+                    <TextBlock Margin="0,0,110,0" TextWrapping="Wrap">
+                        <Run Text="{Binding Libelle, Mode=OneWay}" FontWeight="SemiBold"/>
+                        <Run Text="{Binding Detail, Mode=OneWay}" Foreground="{StaticResource TexteDoux}"/>
+                    </TextBlock>
+                    <TextBlock Text="{Binding Montant}" FontWeight="Bold" HorizontalAlignment="Right"/>
+                </Grid>
+                <ProgressBar Value="{Binding Pourcentage, Mode=OneWay}" Maximum="100" Height="7" Margin="0,4,0,0"
+                             Foreground="{Binding Couleur}" Background="{StaticResource Brume}" BorderThickness="0"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+
+            <!-- ===================== Période ===================== -->
+            <Border Style="{StaticResource Carte}" Margin="0,0,0,16" Padding="16,12">
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock Text="Période" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox x:Name="cmbPeriode" Width="180" SelectionChanged="Periode_Changed"/>
+                    <TextBlock Text="du" VerticalAlignment="Center" Margin="16,0,8,0"/>
+                    <DatePicker x:Name="dpDu" Width="140" SelectedDateChanged="Date_Changed"/>
+                    <TextBlock Text="au" VerticalAlignment="Center" Margin="12,0,8,0"/>
+                    <DatePicker x:Name="dpAu" Width="140" SelectedDateChanged="Date_Changed"/>
+                    <Button Content="Actualiser" Margin="16,0,0,0" Click="Actualiser_Click"/>
+                    <Button Content="Exporter (Excel / CSV)" Style="{StaticResource BoutonPrimaire}" Margin="8,0,0,0" Click="Exporter_Click"/>
+                </WrapPanel>
+            </Border>
+
+            <!-- ===================== Chiffres clés ===================== -->
+            <UniformGrid Columns="5" Margin="0,0,0,16">
+                <Border Style="{StaticResource Carte}" Margin="0,0,12,0" Background="{StaticResource Petrole}">
+                    <StackPanel>
+                        <TextBlock Text="Recettes" FontWeight="SemiBold" Foreground="White"/>
+                        <TextBlock x:Name="lblRecettes" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" Foreground="{StaticResource Safran}"/>
+                        <TextBlock Text="encaissé + ventes de vêtements" Foreground="#A9BDB7" FontSize="12"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Carte}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="Encaissé sur commandes" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="lblEncaisse" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" Foreground="{StaticResource Menthe}"/>
+                        <TextBlock x:Name="lblEncaisseDetail" Style="{StaticResource Discret}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Carte}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="Ventes de vêtements" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="lblVentes" FontSize="28" FontWeight="Bold" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="lblVentesDetail" Style="{StaticResource Discret}"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Carte}" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="Facturé (dépôts)" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="lblFacture" FontSize="28" FontWeight="Bold" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="lblFactureDetail" Style="{StaticResource Discret}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Carte}">
+                    <StackPanel>
+                        <TextBlock Text="Reste à recevoir" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="lblReste" FontSize="28" FontWeight="Bold" Margin="0,6,0,0" Foreground="{StaticResource Corail}"/>
+                        <TextBlock Text="dû par les clients, à ce jour" Style="{StaticResource Discret}"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- ===================== Graphique + répartitions ===================== -->
+            <Grid Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="400"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Carte}" Margin="0,0,16,0">
+                    <DockPanel>
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,12">
+                            <TextBlock x:Name="lblGraphique" Text="Recettes" Style="{StaticResource Section}" Margin="0"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource Menthe}"/>
+                                <TextBlock Text="Encaissé" Margin="6,0,14,0" Style="{StaticResource Discret}"/>
+                                <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource Safran}"/>
+                                <TextBlock Text="Ventes de vêtements" Margin="6,0,0,0" Style="{StaticResource Discret}"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="lblMax" DockPanel.Dock="Top" Style="{StaticResource Discret}" Margin="0,0,0,4"/>
+                        <ItemsControl x:Name="graphique" Height="240">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="2,0" ToolTip="{Binding Info}" Background="Transparent">
+                                        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Libelle}" FontSize="10.5"
+                                                   Foreground="{StaticResource TexteDoux}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                        <StackPanel VerticalAlignment="Bottom">
+                                            <Border Height="{Binding HauteurVentes}" Background="{StaticResource Safran}" CornerRadius="3,3,0,0" MaxWidth="34"/>
+                                            <Border Height="{Binding HauteurEncaisse}" Background="{StaticResource Menthe}" CornerRadius="3,3,0,0" MaxWidth="34"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource Carte}">
+                    <StackPanel>
+                        <TextBlock Text="Facturé par service" Style="{StaticResource Section}"/>
+                        <ItemsControl x:Name="listeServices" ItemTemplate="{StaticResource LigneRepartition}"/>
+                        <TextBlock x:Name="lblAucunService" Text="Aucun dépôt sur la période." Style="{StaticResource Discret}"/>
+
+                        <TextBlock Text="Encaissé par mode de paiement" Style="{StaticResource Section}" Margin="0,10,0,8"/>
+                        <ItemsControl x:Name="listeModes" ItemTemplate="{StaticResource LigneRepartition}"/>
+
+                        <TextBlock Text="Encaissé par moment" Style="{StaticResource Section}" Margin="0,10,0,8"/>
+                        <ItemsControl x:Name="listeMoments" ItemTemplate="{StaticResource LigneRepartition}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ===================== Journal ===================== -->
+            <Border Style="{StaticResource Carte}">
+                <DockPanel>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                        <TextBlock Text="Journal des entrées d'argent" Style="{StaticResource Section}" Margin="0"/>
+                        <TextBlock x:Name="lblJournal" Style="{StaticResource Discret}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <DataGrid x:Name="grilleJournal" MaxHeight="440">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="DATE" Binding="{Binding Date, StringFormat=dd/MM/yyyy HH:mm}" Width="125"/>
+                            <DataGridTextColumn Header="TICKET" Binding="{Binding NumeroTicket}" Width="125"/>
+                            <DataGridTextColumn Header="CLIENT" Binding="{Binding Client}" Width="*"/>
+                            <DataGridTextColumn Header="NATURE" Binding="{Binding Nature}" Width="*"/>
+                            <DataGridTextColumn Header="MODE" Binding="{Binding Mode}" Width="120"/>
+                            <DataGridTextColumn Header="MONTANT" Binding="{Binding Montant, Converter={StaticResource MontantVersFcfa}}" Width="110"/>
+                            <DataGridTextColumn Header="EMPLOYÉ" Binding="{Binding Employe}" Width="130"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

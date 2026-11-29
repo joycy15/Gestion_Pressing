@@ -1,5 +1,6 @@
 <!-- TicketWindow : aperçu et impression du ticket de dépôt (maquette page 4). -->
 <Window x:Class="Pressing.UI.Fenetres.TicketWindow"
+        Icon="/Assets/PressiGest.ico"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Ticket de dépôt" Width="420" Height="760"

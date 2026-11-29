@@ -91,7 +91,7 @@ public static class Configuration
             throw new FileNotFoundException(
                 $"Fichier {NomFichier} introuvable à côté de l'application. " +
                 "Copiez appsettings.example.json en src/Pressing.UI/appsettings.json, " +
-                "mettez vos mots de passe, puis réglez « Copier dans le répertoire de sortie : Copier si plus récent ».",
+                "mettez-y vos mots de passe, puis relancez l'application (le fichier est copié à côté de l'exe).",
                 chemin);
 
         // Options : on accepte les commentaires // et les virgules en trop

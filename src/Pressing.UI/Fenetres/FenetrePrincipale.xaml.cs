@@ -53,6 +53,7 @@ public partial class FenetrePrincipale : Window
             new("LIVRAISON", "", "Livraisons", "Les commandes à livrer, dès le dépôt", new[] { RoleUtilisateur.Livreur }, () => new LivraisonsPage()),
             new("GÉRANT", "", "Notifications et emails", "Alertes et journal de tous les emails envoyés", admin, () => new NotificationsPage()),
             new("GÉRANT", "", "Ventes", "Vêtements non retirés après l'avertissement et le délai de grâce", admin, () => new VentesPage()),
+            new("GÉRANT", "\uE8EF", "Finances", "Recettes, lavages, ventes de vêtements, paiements et reste à recevoir", admin, () => new FinancesPage()),
             new("GÉRANT", "", "Paramètres", "Employés, services, tarifs, délais et frais", admin, () => new ParametresPage()),
         };
 

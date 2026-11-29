@@ -4,6 +4,7 @@
   Pas de création de compte ici : seul l'administrateur crée les comptes (Paramètres).
 -->
 <Window x:Class="Pressing.UI.Fenetres.ConnexionWindow"
+        Icon="/Assets/PressiGest.ico"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="PressiGest - Connexion" Width="1100" Height="680"
@@ -19,10 +20,7 @@
         <Border Background="{StaticResource Petrole}" Padding="44">
             <Grid>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                    <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource Safran}">
-                        <TextBlock Text="&#xE7BF;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                   Foreground="{StaticResource Petrole}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <Image Source="/Assets/logo.png" Width="40" Height="40" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <StackPanel Margin="10,0,0,0">
                         <TextBlock Text="PressiGest" Foreground="White" FontWeight="Bold" FontSize="16"/>
                         <TextBlock Text="Agence principale" Foreground="#A9BDB7" FontSize="11"/>

@@ -27,6 +27,7 @@ Référence fonctionnelle : **Cahier des charges v2** (dossier `docs/`).
 | Ventes | Vente des vêtements non retirés après avertissement et délai de grâce |
 | Paramètres | Délais, frais de livraison, coordonnées du pressing, compte email |
 | Tableau de bord | Commandes par statut, encaissé du jour, alertes |
+| Finances (admin) | Recettes par période : encaissé, ventes de vêtements, facturé par service, modes de paiement, reste à recevoir, graphique, export Excel (CSV) |
 
 ## Rôles
 
@@ -129,6 +130,17 @@ Gestion_Pressing/
    dotnet run --project src/Pressing.UI/Pressing.UI.csproj
    ```
    (`appsettings.json` est copié automatiquement à côté de `PressiGest.exe` s'il est présent dans `src/Pressing.UI/`.)
+
+### Créer l'exécutable (PressiGest.exe)
+
+```powershell
+dotnet publish src/Pressing.UI/Pressing.UI.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publication
+Copy-Item src\Pressing.UI\appsettings.json publication\
+```
+
+Le dossier `publication/` contient `PressiGest.exe` (avec son icône) : il tourne sur un PC Windows 64 bits
+**sans installer .NET**. Il faut seulement `appsettings.json` à côté de l'exe et l'accès à la base PostgreSQL.
+Le dossier `publication/` n'est jamais envoyé sur GitHub.
 
 ### Comptes de test
 

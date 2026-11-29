@@ -9,12 +9,20 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Pressing.UI</RootNamespace>
     <AssemblyName>PressiGest</AssemblyName>
+    <!-- Icône du fichier PressiGest.exe (explorateur, barre des tâches) -->
+    <ApplicationIcon>Assets\PressiGest.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Pressing.Models\Pressing.Models.csproj" />
     <ProjectReference Include="..\Pressing.DAL\Pressing.DAL.csproj" />
     <ProjectReference Include="..\Pressing.BLL\Pressing.BLL.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Logo affiché dans les fenêtres (intégré à l'exe) -->
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\PressiGest.ico" />
   </ItemGroup>
 
   <ItemGroup>
