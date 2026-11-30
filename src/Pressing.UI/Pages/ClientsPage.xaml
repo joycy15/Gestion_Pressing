@@ -1,0 +1,80 @@
+<!--
+  ClientsPage (maquette page 10) : recherche, liste des clients et, à droite,
+  la fiche du client choisi avec son historique de commandes et le reste dû.
+-->
+<UserControl x:Class="Pressing.UI.Pages.ClientsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="420"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Style="{StaticResource Carte}" Margin="0,0,16,0">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="txtRecherche" ToolTip="Nom, téléphone ou email" KeyDown="Recherche_KeyDown"/>
+                    <Button Grid.Column="1" Content="Rechercher" Margin="8,0,0,0" Click="Rechercher_Click"/>
+                    <Button Grid.Column="2" Content="+ Nouveau client" Style="{StaticResource BoutonPrimaire}" Margin="8,0,0,0" Click="Nouveau_Click"/>
+                </Grid>
+                <TextBlock x:Name="lblCompte" DockPanel.Dock="Bottom" Style="{StaticResource Discret}" Margin="0,8,0,0"/>
+                <DataGrid x:Name="grille" SelectionChanged="Grille_SelectionChanged">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="NOM" Binding="{Binding NomComplet}" Width="*"/>
+                        <DataGridTextColumn Header="TÉLÉPHONE" Binding="{Binding Telephone}" Width="120"/>
+                        <DataGridTextColumn Header="EMAIL" Binding="{Binding Email}" Width="1.2*"/>
+                        <DataGridTextColumn Header="ADRESSE" Binding="{Binding Adresse}" Width="*"/>
+                        <DataGridTextColumn Header="DEPUIS" Binding="{Binding DateInscription, StringFormat=dd/MM/yyyy}" Width="90"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Column="1" Style="{StaticResource Carte}">
+            <Grid>
+                <TextBlock x:Name="lblAucun" Text="Choisissez un client dans la liste." Style="{StaticResource Discret}"/>
+                <DockPanel x:Name="zoneFiche" Visibility="Collapsed">
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock x:Name="lblNom" FontSize="20" FontWeight="Bold"/>
+                        <TextBlock x:Name="lblContact" Style="{StaticResource Discret}" Margin="0,2,0,0"/>
+                        <TextBlock x:Name="lblAdresse" Style="{StaticResource Discret}"/>
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition/>
+                                <ColumnDefinition/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Encadre}" Margin="0,0,6,0">
+                                <StackPanel>
+                                    <TextBlock Text="Commandes" Style="{StaticResource Discret}"/>
+                                    <TextBlock x:Name="lblNbCommandes" FontSize="22" FontWeight="Bold"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource Encadre}" Margin="6,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Reste dû" Style="{StaticResource Discret}"/>
+                                    <TextBlock x:Name="lblResteDu" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Corail}"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <Button Content="Modifier la fiche" Margin="0,12,0,0" Click="Modifier_Click"/>
+                        <TextBlock Text="Historique des commandes" Style="{StaticResource Section}" Margin="0,16,0,8"/>
+                    </StackPanel>
+                    <DataGrid x:Name="grilleHistorique">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="TICKET" Binding="{Binding NumeroTicket}" Width="120"/>
+                            <DataGridTextColumn Header="DÉPÔT" Binding="{Binding DateDepot, StringFormat=dd/MM/yy}" Width="70"/>
+                            <DataGridTextColumn Header="TOTAL" Binding="{Binding MontantTotal, Converter={StaticResource MontantVersFcfa}}" Width="*"/>
+                            <DataGridTemplateColumn Header="STATUT" Width="105" CellTemplate="{StaticResource PastilleStatut}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -35,6 +35,7 @@ appsettings.*.json
 *.dump
 *.bak
 Exports/
+publication/
 Tickets/
 
 # ============================ Système ============================

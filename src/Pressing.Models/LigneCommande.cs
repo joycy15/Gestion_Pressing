@@ -2,20 +2,25 @@
 //  LigneCommande.cs  —  Une ligne d'une commande (un type de vêtement)
 // ---------------------------------------------------------------------
 //  Correspond à la table « ligne_commande » de PostgreSQL.
-//  Une commande « 3 chemises + 2 pantalons » contient 2 lignes :
-//      ligne 1 : Chemise / chemisette, quantité 3, prix 500
-//      ligne 2 : Pantalon,             quantité 2, prix 500
+//  Chaque ligne a SON service : une commande peut donc mélanger
+//  plusieurs services. Exemple « 3 chemises lavées + 1 costume à sec » :
+//      ligne 1 : Chemise / chemisette, Lavage + repassage, quantité 3, prix 500
+//      ligne 2 : Costume deux pièces,  Nettoyage à sec,    quantité 1, prix 3 000
 //
 //  Colonnes en base (snake_case)   ->   propriétés en C# (PascalCase)
 //      id_ligne                    ->   IdLigne
 //      id_commande                 ->   IdCommande
 //      id_type_vetement            ->   IdTypeVetement
+//      id_service                  ->   IdService
 //      quantite                    ->   Quantite
 //      prix_unitaire               ->   PrixUnitaire
 //      observation                 ->   Observation   (facultative)
 //
 //  AUTOMATIQUE : quand on ajoute / modifie / supprime une ligne, la base
 //  recalcule le montant total de la commande et son statut de paiement.
+//  Prix laissé à 0 -> la base prend le prix de la grille (vêtement × service).
+//  À la validation, la base fixe la date prévue (délai le plus long) et
+//  envoie la commande au repasseur si TOUTES les lignes sont « repassage seul ».
 //
 //  Utilisé par : écran Nouveau dépôt, écrans Lavage / Repassage / Retrait,
 //  ticket imprimé.
@@ -36,6 +41,9 @@ public class LigneCommande
 
     /// <summary>Le type de vêtement (lien vers TypeVetement).</summary>
     public int IdTypeVetement { get; set; }
+
+    /// <summary>Le service choisi pour ce vêtement (lavage, express, à sec, repassage seul).</summary>
+    public int IdService { get; set; }
 
     /// <summary>Nombre de pièces de ce type (au moins 1). Par défaut : 1.</summary>
     public int Quantite { get; set; } = 1;
@@ -61,6 +69,9 @@ public class LigneCommande
     /// </summary>
     public string LibelleVetement { get; set; } = string.Empty;
 
+    /// <summary>Nom du service de cette ligne (jointure avec service), ex. « Nettoyage à sec ».</summary>
+    public string NomService { get; set; } = string.Empty;
+
 
     // --------------------- Calcul (propriété calculée) ---------------------
 
@@ -73,6 +84,7 @@ public class LigneCommande
 
     // ------------------------------- Affichage -------------------------------
 
-    /// <summary>Exemple : « 3 × Chemise / chemisette ».</summary>
-    public override string ToString() => $"{Quantite} × {LibelleVetement}";
+    /// <summary>Exemple : « 3 × Chemise / chemisette (Lavage + repassage) ».</summary>
+    public override string ToString() =>
+        string.IsNullOrEmpty(NomService) ? $"{Quantite} × {LibelleVetement}" : $"{Quantite} × {LibelleVetement} ({NomService})";
 }

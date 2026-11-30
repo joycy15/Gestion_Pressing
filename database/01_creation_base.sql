@@ -1,6 +1,8 @@
 /* =====================================================================
    PressiGest - Script 1 : création de la base (PostgreSQL 14+)
    Cahier des charges v2 : 12 tables, 5 rôles, 4 services, emails, ventes, livraison.
+   Une commande peut mélanger plusieurs services : le service est choisi PAR VÊTEMENT
+   (colonne ligne_commande.id_service).
 
    AVANT de lancer ce script :
      1. pgAdmin : clic droit sur Databases > Create > Database > nom : pressing_db
@@ -20,6 +22,9 @@ DROP FUNCTION IF EXISTS fn_utilisateur_courant() CASCADE;
 DROP FUNCTION IF EXISTS fn_recalculer_statut_paiement(INT) CASCADE;
 DROP FUNCTION IF EXISTS fn_generer_notifications_a_vendre() CASCADE;
 DROP FUNCTION IF EXISTS trg_ligne_commande_recalcul() CASCADE;
+DROP FUNCTION IF EXISTS trg_ligne_controle() CASCADE;
+DROP FUNCTION IF EXISTS trg_ligne_finaliser() CASCADE;
+DROP FUNCTION IF EXISTS fn_finaliser_commande(INT) CASCADE;
 DROP FUNCTION IF EXISTS trg_paiement_controle() CASCADE;
 DROP FUNCTION IF EXISTS trg_commande_avant() CASCADE;
 DROP FUNCTION IF EXISTS fn_preparer_livraison(commande) CASCADE;
@@ -88,7 +93,6 @@ CREATE TABLE commande (
     id_commande         INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     numero_ticket       VARCHAR(20)  NOT NULL UNIQUE,     -- RG3 : rempli par le déclencheur
     id_client           INT          NOT NULL REFERENCES client(id_client),
-    id_service          INT          NOT NULL REFERENCES service(id_service),
     id_utilisateur      INT          NOT NULL REFERENCES utilisateur(id_utilisateur),  -- caissier
     -- RG20 : choisi au dépôt. 'Retrait' = le client vient ; 'Livraison' = le livreur apporte
     mode_recuperation   VARCHAR(10)  NOT NULL DEFAULT 'Retrait'
@@ -97,7 +101,7 @@ CREATE TABLE commande (
     frais_livraison     INT          NOT NULL             -- rempli par le déclencheur (paramètre FraisLivraison)
         CHECK (frais_livraison >= 0),
     date_depot          TIMESTAMP(0) NOT NULL DEFAULT LOCALTIMESTAMP(0),
-    date_retrait_prevue DATE         NOT NULL,            -- calculée si absente (délai du service)
+    date_retrait_prevue DATE         NOT NULL,            -- calculée : dépôt + délai le plus long des services
     date_prete          TIMESTAMP(0),
     date_avertissement  TIMESTAMP(0),
     date_retrait        TIMESTAMP(0),
@@ -118,6 +122,7 @@ CREATE TABLE ligne_commande (
     id_ligne         INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_commande      INT NOT NULL REFERENCES commande(id_commande) ON DELETE CASCADE,
     id_type_vetement INT NOT NULL REFERENCES type_vetement(id_type_vetement),
+    id_service       INT NOT NULL REFERENCES service(id_service),   -- service choisi pour CE vêtement
     quantite         INT NOT NULL CHECK (quantite > 0),
     prix_unitaire    INT NOT NULL CHECK (prix_unitaire > 0),   -- copié de la grille au dépôt (RG4)
     observation      VARCHAR(200)
@@ -242,6 +247,102 @@ $$;
 
 /* ============================ DÉCLENCHEURS ============================ */
 
+/* Lignes AVANT enregistrement (RG4, RG25) :
+   - les vêtements ne changent plus une fois le traitement commencé (statut ≠ Déposée) ;
+   - prix vide -> prix de la grille pour ce vêtement ET ce service ; pas de tarif -> refus. */
+CREATE FUNCTION trg_ligne_controle()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_statut VARCHAR(20);
+BEGIN
+    SELECT statut INTO v_statut FROM commande
+    WHERE id_commande = CASE WHEN TG_OP = 'DELETE' THEN OLD.id_commande ELSE NEW.id_commande END;
+
+    IF v_statut IS NOT NULL AND v_statut <> 'Deposee' THEN
+        RAISE EXCEPTION 'Les vêtements d''une commande ne peuvent plus être modifiés une fois le traitement commencé.'
+            USING ERRCODE = 'PR006';
+    END IF;
+
+    IF TG_OP = 'DELETE' THEN
+        RETURN OLD;
+    END IF;
+
+    IF NEW.prix_unitaire IS NULL THEN
+        SELECT prix INTO NEW.prix_unitaire FROM tarif
+        WHERE id_type_vetement = NEW.id_type_vetement AND id_service = NEW.id_service;
+        IF NEW.prix_unitaire IS NULL THEN
+            RAISE EXCEPTION 'Aucun tarif pour ce vêtement avec ce service : ajoutez-le dans la grille de tarifs.'
+                USING ERRCODE = 'PR010';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_ligne_controle
+BEFORE INSERT OR UPDATE OR DELETE ON ligne_commande
+FOR EACH ROW EXECUTE FUNCTION trg_ligne_controle();
+
+
+/* Finalisation d'une commande déposée, à partir de ses lignes (RG5, RG8, RG25) :
+   - date de retrait prévue = dépôt + délai le PLUS LONG des services de la commande ;
+   - si TOUS les vêtements sont en « repassage seul », la commande va directement au repasseur ;
+   - dès qu'un vêtement doit être lavé, toute la commande passe d'abord par le laveur.
+   Appelée automatiquement à la validation de la transaction (déclencheur différé),
+   et peut être appelée directement (scripts de test). Sans effet si la commande a déjà avancé. */
+CREATE FUNCTION fn_finaliser_commande(p_id_commande INT)
+RETURNS VOID
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_statut      VARCHAR(20);
+    v_depot       TIMESTAMP(0);
+    v_nb          INT;
+    v_delai       INT;
+    v_repassage   BOOLEAN;
+BEGIN
+    SELECT statut, date_depot INTO v_statut, v_depot FROM commande WHERE id_commande = p_id_commande;
+    IF v_statut IS DISTINCT FROM 'Deposee' THEN
+        RETURN;
+    END IF;
+
+    SELECT COUNT(*), MAX(s.delai_jours), BOOL_AND(s.circuit = 'RepassageSeul')
+    INTO v_nb, v_delai, v_repassage
+    FROM ligne_commande l JOIN service s ON s.id_service = l.id_service
+    WHERE l.id_commande = p_id_commande;
+
+    IF v_nb = 0 THEN
+        RAISE EXCEPTION 'Une commande doit contenir au moins un vêtement.' USING ERRCODE = 'PR011';
+    END IF;
+
+    UPDATE commande SET date_retrait_prevue = v_depot::DATE + v_delai
+    WHERE id_commande = p_id_commande AND date_retrait_prevue IS DISTINCT FROM v_depot::DATE + v_delai;
+
+    IF v_repassage THEN
+        UPDATE commande SET statut = 'EnRepassage' WHERE id_commande = p_id_commande;
+    END IF;
+END;
+$$;
+
+CREATE FUNCTION trg_ligne_finaliser()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    PERFORM fn_finaliser_commande(CASE WHEN TG_OP = 'DELETE' THEN OLD.id_commande ELSE NEW.id_commande END);
+    RETURN NULL;
+END;
+$$;
+
+-- DIFFÉRÉ : s'exécute à la fin de la transaction, quand toutes les lignes sont enregistrées
+CREATE CONSTRAINT TRIGGER trg_ligne_finaliser
+AFTER INSERT OR UPDATE OR DELETE ON ligne_commande
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION trg_ligne_finaliser();
+
+
 /* Lignes : recalcul du montant total (RG4) puis du statut de paiement */
 CREATE FUNCTION trg_ligne_commande_recalcul()
 RETURNS TRIGGER
@@ -335,13 +436,10 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_circuit VARCHAR(30);
-    v_delai   INT;
     v_ok      BOOLEAN;
     v_paye    INT;
 BEGIN
     IF TG_OP = 'INSERT' THEN
-        SELECT circuit, delai_jours INTO v_circuit, v_delai FROM service WHERE id_service = NEW.id_service;
 
         -- RG3 : numéro unique construit à partir de l'identifiant
         NEW.numero_ticket := 'PR-' || to_char(NEW.date_depot, 'YYYY') || '-' || lpad(NEW.id_commande::TEXT, 6, '0');
@@ -350,15 +448,10 @@ BEGIN
         IF NEW.statut <> 'Deposee' THEN
             RAISE EXCEPTION 'Une nouvelle commande commence toujours au statut « Déposée ».' USING ERRCODE = 'PR005';
         END IF;
-        -- ...sauf le repassage seul, envoyé directement au repasseur (RG5)
-        IF v_circuit = 'RepassageSeul' THEN
-            NEW.statut := 'EnRepassage';
-        END IF;
-
-        -- Date de retrait prévue = date de dépôt + délai du service
-        IF NEW.date_retrait_prevue IS NULL THEN
-            NEW.date_retrait_prevue := NEW.date_depot::DATE + v_delai;
-        END IF;
+        -- Provisoire : la vraie date (délai le plus long des services) et le circuit
+        -- (repassage seul -> repasseur direct) sont fixés par fn_finaliser_commande,
+        -- quand les vêtements sont enregistrés.
+        NEW.date_retrait_prevue := NEW.date_depot::DATE;
 
         -- RG20 / RG21 : adresse et frais de livraison ; le total commence aux frais
         NEW := fn_preparer_livraison(NEW);
@@ -370,10 +463,6 @@ BEGIN
 
     -- ----------------------------- UPDATE -----------------------------
     NEW.numero_ticket := OLD.numero_ticket;   -- le numéro ne change jamais
-
-    IF NEW.id_service <> OLD.id_service AND OLD.statut <> 'Deposee' THEN
-        RAISE EXCEPTION 'Le service ne peut plus être changé une fois le traitement commencé.' USING ERRCODE = 'PR006';
-    END IF;
 
     -- RG22 : changement du mode de récupération, de l'adresse ou des frais
     IF (NEW.mode_recuperation, NEW.adresse_livraison, NEW.frais_livraison)
@@ -409,6 +498,7 @@ BEGIN
         -- RG5 / RG17 / RG23 : seuls ces passages sont autorisés
         v_ok := (OLD.statut, NEW.statut) IN (
                     ('Deposee', 'EnLavage'), ('EnLavage', 'EnRepassage'), ('EnRepassage', 'Prete'),
+                    ('Deposee', 'EnRepassage'),                                -- repassage seul uniquement (contrôlé plus bas)
                     ('Prete', 'Avertie'), ('Prete', 'Retiree'), ('Avertie', 'Retiree'), ('Avertie', 'Vendue'),
                     ('Prete', 'EnLivraison'), ('Avertie', 'EnLivraison'),      -- le livreur part
                     ('EnLivraison', 'Livree'),                                 -- remise au client
@@ -417,6 +507,14 @@ BEGIN
 
         IF NOT v_ok THEN
             RAISE EXCEPTION 'Passage du statut « % » à « % » interdit.', OLD.statut, NEW.statut USING ERRCODE = 'PR005';
+        END IF;
+
+        -- RG5 / RG25 : directement au repasseur seulement si TOUS les vêtements sont en « repassage seul »
+        IF OLD.statut = 'Deposee' AND NEW.statut = 'EnRepassage' AND EXISTS (
+               SELECT 1 FROM ligne_commande l JOIN service s ON s.id_service = l.id_service
+               WHERE l.id_commande = NEW.id_commande AND s.circuit <> 'RepassageSeul') THEN
+            RAISE EXCEPTION 'Cette commande contient des vêtements à laver : elle doit d''abord passer par le laveur.'
+                USING ERRCODE = 'PR005';
         END IF;
 
         -- RG23 : seule une commande « à livrer » part en livraison
@@ -586,7 +684,8 @@ $$;
 
 /* =============================== VUES ================================= */
 
-/* Commande complète : client, service, montant payé, reste à payer */
+/* Commande complète : client, services (tous ceux de ses vêtements), montant payé, reste à payer.
+   « prioritaire » = au moins un vêtement en service express. */
 CREATE VIEW vue_commande_solde AS
 SELECT
     c.id_commande,
@@ -595,9 +694,8 @@ SELECT
     cl.nom || COALESCE(' ' || cl.prenom, '')                AS nom_client,
     cl.telephone,
     cl.email,
-    c.id_service,
-    s.nom                                                    AS service,
-    s.prioritaire,
+    COALESCE(sv.services, '')                                AS service,
+    COALESCE(sv.prioritaire, FALSE)                          AS prioritaire,
     c.id_utilisateur,
     c.mode_recuperation,
     c.adresse_livraison,
@@ -617,7 +715,11 @@ SELECT
     (c.montant_total - COALESCE(p.montant_paye, 0))::INT     AS reste_a_payer
 FROM commande c
 JOIN client  cl ON cl.id_client  = c.id_client
-JOIN service s  ON s.id_service  = c.id_service
+LEFT JOIN (SELECT l.id_commande,
+                  string_agg(DISTINCT s.nom, ', ')       AS services,
+                  bool_or(s.prioritaire)                 AS prioritaire
+           FROM ligne_commande l JOIN service s ON s.id_service = l.id_service
+           GROUP BY l.id_commande) sv ON sv.id_commande = c.id_commande
 LEFT JOIN (SELECT id_commande, SUM(montant) AS montant_paye
            FROM paiement GROUP BY id_commande) p ON p.id_commande = c.id_commande;
 

@@ -19,8 +19,8 @@ INSERT INTO parametre (cle, valeur, description) VALUES
 ('DelaiAvertissementJours', '30', 'Jours après « Prête » avant l''email d''avertissement (RG14)'),
 ('DelaiGraceJours',         '7',  'Jours après l''avertissement avant la vente (RG15)'),
 ('NomPressing',             'PressiGest', 'Nom imprimé sur les tickets et dans les emails'),
-('AdressePressing',         '[ADRESSE DU PRESSING]', 'Adresse imprimée sur les tickets et dans les emails'),
-('TelephonePressing',       '[TÉLÉPHONE]', 'Téléphone imprimé sur les tickets et dans les emails'),
+('AdressePressing',         'Mobile Emana', 'Adresse imprimée sur les tickets et dans les emails'),
+('TelephonePressing',       '+237 655 55 55 34', 'Téléphone imprimé sur les tickets et dans les emails'),
 ('HorairesPressing',        'Lundi - samedi, 8 h - 19 h', 'Horaires rappelés dans l''email « commande prête »'),
 ('SmtpServeur',             'smtp.gmail.com', 'Serveur d''envoi des emails'),
 ('SmtpPort',                '587', 'Port SMTP (587 = STARTTLS)'),
@@ -175,22 +175,27 @@ DECLARE
 
     v_cmd INT;
 BEGIN
-    /* 1. Standard, déposée aujourd'hui, avance de 2 000 sur 2 500 -> dans la file du laveur */
+    /* 1. PLUSIEURS SERVICES : 3 chemises + 2 pantalons en lavage + repassage (2 500)
+          et 1 robe en nettoyage à sec (3 000). Total 5 500, avance de 2 000.
+          Prête prévue = dépôt + 4 jours (le délai le plus long : nettoyage à sec). File du laveur. */
     PERFORM set_config('app.id_utilisateur', v_caiss::TEXT, true);
-    INSERT INTO commande (id_client, id_service, id_utilisateur) VALUES (c1, s_std, v_caiss)
+    INSERT INTO commande (id_client, id_utilisateur) VALUES (c1, v_caiss)
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire, observation) VALUES
-    (v_cmd, t_chem, 3, (SELECT prix FROM tarif WHERE id_type_vetement = t_chem AND id_service = s_std), 'Une chemise blanche, tache au col'),
-    (v_cmd, t_pant, 2, (SELECT prix FROM tarif WHERE id_type_vetement = t_pant AND id_service = s_std), NULL);
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire, observation) VALUES
+    (v_cmd, t_chem, s_std, 3, NULL, 'Une chemise blanche, tache au col'),
+    (v_cmd, t_pant, s_std, 2, NULL, NULL),
+    (v_cmd, t_robe, s_sec, 1, NULL, 'Robe de soirée, à nettoyer à sec');
+    PERFORM fn_finaliser_commande(v_cmd);
     INSERT INTO paiement (id_commande, id_utilisateur, montant, mode_paiement, moment)
     VALUES (v_cmd, v_caiss, 2000, 'Especes', 'Depot');
 
     /* 2. Express, payée par Orange Money, le laveur a commencé */
-    INSERT INTO commande (id_client, id_service, id_utilisateur) VALUES (c2, s_exp, v_caiss)
+    INSERT INTO commande (id_client, id_utilisateur) VALUES (c2, v_caiss)
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire) VALUES
-    (v_cmd, t_robe, 1, (SELECT prix FROM tarif WHERE id_type_vetement = t_robe AND id_service = s_exp)),
-    (v_cmd, t_pant, 1, (SELECT prix FROM tarif WHERE id_type_vetement = t_pant AND id_service = s_exp));
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire) VALUES
+    (v_cmd, t_robe, s_exp, 1, NULL),
+    (v_cmd, t_pant, s_exp, 1, NULL);
+    PERFORM fn_finaliser_commande(v_cmd);
     INSERT INTO paiement (id_commande, id_utilisateur, montant, mode_paiement, moment)
     VALUES (v_cmd, v_caiss, 2600, 'OrangeMoney', 'Depot');
     PERFORM set_config('app.id_utilisateur', v_lav::TEXT, true);
@@ -198,18 +203,20 @@ BEGIN
 
     /* 3. Repassage seul : part directement chez le repasseur */
     PERFORM set_config('app.id_utilisateur', v_caiss::TEXT, true);
-    INSERT INTO commande (id_client, id_service, id_utilisateur) VALUES (c3, s_rep, v_caiss)
+    INSERT INTO commande (id_client, id_utilisateur) VALUES (c3, v_caiss)
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire) VALUES
-    (v_cmd, t_chem, 4, (SELECT prix FROM tarif WHERE id_type_vetement = t_chem AND id_service = s_rep));
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire) VALUES
+    (v_cmd, t_chem, s_rep, 4, NULL);
+    PERFORM fn_finaliser_commande(v_cmd);
 
     /* 4. Standard, déposée il y a 5 jours, prête depuis 2 jours, email envoyé */
-    INSERT INTO commande (id_client, id_service, id_utilisateur, date_depot)
-    VALUES (c4, s_std, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '5 days')
+    INSERT INTO commande (id_client, id_utilisateur, date_depot)
+    VALUES (c4, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '5 days')
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire) VALUES
-    (v_cmd, t_drap, 1, (SELECT prix FROM tarif WHERE id_type_vetement = t_drap AND id_service = s_std)),
-    (v_cmd, t_napp, 1, (SELECT prix FROM tarif WHERE id_type_vetement = t_napp AND id_service = s_std));
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire) VALUES
+    (v_cmd, t_drap, s_std, 1, NULL),
+    (v_cmd, t_napp, s_std, 1, NULL);
+    PERFORM fn_finaliser_commande(v_cmd);
     INSERT INTO paiement (id_commande, id_utilisateur, montant, mode_paiement, moment, date_paiement)
     VALUES (v_cmd, v_caiss, 1000, 'Especes', 'Depot', LOCALTIMESTAMP(0) - INTERVAL '5 days');
     PERFORM set_config('app.id_utilisateur', v_lav::TEXT, true);
@@ -222,11 +229,12 @@ BEGIN
 
     /* 5. Nettoyage à sec, prête depuis 35 jours : l'email d'avertissement doit partir */
     PERFORM set_config('app.id_utilisateur', v_caiss::TEXT, true);
-    INSERT INTO commande (id_client, id_service, id_utilisateur, date_depot)
-    VALUES (c2, s_sec, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '40 days')
+    INSERT INTO commande (id_client, id_utilisateur, date_depot)
+    VALUES (c2, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '40 days')
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire, observation) VALUES
-    (v_cmd, t_robe, 1, (SELECT prix FROM tarif WHERE id_type_vetement = t_robe AND id_service = s_sec), 'Robe de soirée, tissu fragile');
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire, observation) VALUES
+    (v_cmd, t_robe, s_sec, 1, NULL, 'Robe de soirée, tissu fragile');
+    PERFORM fn_finaliser_commande(v_cmd);
     PERFORM set_config('app.id_utilisateur', v_lav::TEXT, true);
     UPDATE commande SET statut = 'EnLavage'    WHERE id_commande = v_cmd;
     UPDATE commande SET statut = 'EnRepassage' WHERE id_commande = v_cmd;
@@ -237,11 +245,12 @@ BEGIN
 
     /* 6. Standard, avertie il y a 10 jours : à vendre (délai de grâce dépassé) */
     PERFORM set_config('app.id_utilisateur', v_caiss::TEXT, true);
-    INSERT INTO commande (id_client, id_service, id_utilisateur, date_depot)
-    VALUES (c1, s_std, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '50 days')
+    INSERT INTO commande (id_client, id_utilisateur, date_depot)
+    VALUES (c1, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '50 days')
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire) VALUES
-    (v_cmd, t_chem, 2, (SELECT prix FROM tarif WHERE id_type_vetement = t_chem AND id_service = s_std));
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire) VALUES
+    (v_cmd, t_chem, s_std, 2, NULL);
+    PERFORM fn_finaliser_commande(v_cmd);
     INSERT INTO paiement (id_commande, id_utilisateur, montant, mode_paiement, moment, date_paiement)
     VALUES (v_cmd, v_caiss, 500, 'MobileMoney', 'Depot', LOCALTIMESTAMP(0) - INTERVAL '50 days');
     PERFORM set_config('app.id_utilisateur', v_lav::TEXT, true);
@@ -257,11 +266,12 @@ BEGIN
 
     /* 7. Standard, retirée, payée en deux fois (espèces au dépôt, MTN MoMo au retrait) */
     PERFORM set_config('app.id_utilisateur', v_caiss::TEXT, true);
-    INSERT INTO commande (id_client, id_service, id_utilisateur, date_depot)
-    VALUES (c5, s_std, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '6 days')
+    INSERT INTO commande (id_client, id_utilisateur, date_depot)
+    VALUES (c5, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '6 days')
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire) VALUES
-    (v_cmd, t_chem, 1, (SELECT prix FROM tarif WHERE id_type_vetement = t_chem AND id_service = s_std));
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire) VALUES
+    (v_cmd, t_chem, s_std, 1, NULL);
+    PERFORM fn_finaliser_commande(v_cmd);
     INSERT INTO paiement (id_commande, id_utilisateur, montant, mode_paiement, moment, date_paiement)
     VALUES (v_cmd, v_caiss, 200, 'Especes', 'Depot', LOCALTIMESTAMP(0) - INTERVAL '6 days');
     PERFORM set_config('app.id_utilisateur', v_lav::TEXT, true);
@@ -276,11 +286,12 @@ BEGIN
 
     /* 8. Standard, prête aujourd'hui, payée : l'email « commande prête » est en ÉCHEC (pas d'Internet)
           -> notification pour l'administrateur, qui pourra le renvoyer */
-    INSERT INTO commande (id_client, id_service, id_utilisateur, date_depot)
-    VALUES (c3, s_std, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '3 days')
+    INSERT INTO commande (id_client, id_utilisateur, date_depot)
+    VALUES (c3, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '3 days')
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire) VALUES
-    (v_cmd, t_pant, 1, (SELECT prix FROM tarif WHERE id_type_vetement = t_pant AND id_service = s_std));
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire) VALUES
+    (v_cmd, t_pant, s_std, 1, NULL);
+    PERFORM fn_finaliser_commande(v_cmd);
     INSERT INTO paiement (id_commande, id_utilisateur, montant, mode_paiement, moment, date_paiement)
     VALUES (v_cmd, v_caiss, 500, 'OrangeMoney', 'Depot', LOCALTIMESTAMP(0) - INTERVAL '3 days');
     PERFORM set_config('app.id_utilisateur', v_lav::TEXT, true);
@@ -296,19 +307,21 @@ BEGIN
     /* 9. À LIVRER, déposée aujourd'hui, adresse du client reprise automatiquement,
           frais 1 000 ajoutés, rien payé -> notification « À livrer » au livreur dès le dépôt */
     PERFORM set_config('app.id_utilisateur', v_caiss::TEXT, true);
-    INSERT INTO commande (id_client, id_service, id_utilisateur, mode_recuperation)
-    VALUES (c5, s_std, v_caiss, 'Livraison')
+    INSERT INTO commande (id_client, id_utilisateur, mode_recuperation)
+    VALUES (c5, v_caiss, 'Livraison')
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire) VALUES
-    (v_cmd, t_chem, 2, (SELECT prix FROM tarif WHERE id_type_vetement = t_chem AND id_service = s_std)),
-    (v_cmd, t_pant, 1, (SELECT prix FROM tarif WHERE id_type_vetement = t_pant AND id_service = s_std));
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire) VALUES
+    (v_cmd, t_chem, s_std, 2, NULL),
+    (v_cmd, t_pant, s_std, 1, NULL);
+    PERFORM fn_finaliser_commande(v_cmd);
 
     /* 10. À LIVRER, express, prête : avance au dépôt, le reste sera payé au livreur */
-    INSERT INTO commande (id_client, id_service, id_utilisateur, date_depot, mode_recuperation, adresse_livraison)
-    VALUES (c4, s_exp, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '1 day', 'Livraison', 'Bafoussam, Banengo, immeuble bleu 2e étage')
+    INSERT INTO commande (id_client, id_utilisateur, date_depot, mode_recuperation, adresse_livraison)
+    VALUES (c4, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '1 day', 'Livraison', 'Bafoussam, Banengo, immeuble bleu 2e étage')
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire) VALUES
-    (v_cmd, t_robe, 1, (SELECT prix FROM tarif WHERE id_type_vetement = t_robe AND id_service = s_exp));
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire) VALUES
+    (v_cmd, t_robe, s_exp, 1, NULL);
+    PERFORM fn_finaliser_commande(v_cmd);
     INSERT INTO paiement (id_commande, id_utilisateur, montant, mode_paiement, moment, date_paiement)
     VALUES (v_cmd, v_caiss, 1000, 'Especes', 'Depot', LOCALTIMESTAMP(0) - INTERVAL '1 day');
     PERFORM set_config('app.id_utilisateur', v_lav::TEXT, true);
@@ -321,11 +334,12 @@ BEGIN
 
     /* 11. LIVRÉE hier : le client a payé le reste au livreur (MTN Mobile Money) */
     PERFORM set_config('app.id_utilisateur', v_caiss::TEXT, true);
-    INSERT INTO commande (id_client, id_service, id_utilisateur, date_depot, mode_recuperation)
-    VALUES (c1, s_rep, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '3 days', 'Livraison')
+    INSERT INTO commande (id_client, id_utilisateur, date_depot, mode_recuperation)
+    VALUES (c1, v_caiss, LOCALTIMESTAMP(0) - INTERVAL '3 days', 'Livraison')
     RETURNING id_commande INTO v_cmd;
-    INSERT INTO ligne_commande (id_commande, id_type_vetement, quantite, prix_unitaire) VALUES
-    (v_cmd, t_chem, 5, (SELECT prix FROM tarif WHERE id_type_vetement = t_chem AND id_service = s_rep));
+    INSERT INTO ligne_commande (id_commande, id_type_vetement, id_service, quantite, prix_unitaire) VALUES
+    (v_cmd, t_chem, s_rep, 5, NULL);
+    PERFORM fn_finaliser_commande(v_cmd);
     INSERT INTO paiement (id_commande, id_utilisateur, montant, mode_paiement, moment, date_paiement)
     VALUES (v_cmd, v_caiss, 1000, 'Especes', 'Depot', LOCALTIMESTAMP(0) - INTERVAL '3 days');
     PERFORM set_config('app.id_utilisateur', v_rep::TEXT, true);

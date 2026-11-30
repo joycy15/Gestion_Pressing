@@ -1,0 +1,101 @@
+<!--
+  CommandesPage (maquette page 5) : liste filtrée par statut + recherche,
+  et à droite le détail de la commande choisie (vêtements, paiements,
+  historique), avec réimpression du ticket, changement retrait/livraison
+  et annulation (administrateur).
+-->
+<UserControl x:Class="Pressing.UI.Pages.CommandesPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="370"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Style="{StaticResource Carte}" Margin="0,0,16,0">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="200"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="txtRecherche" ToolTip="Ticket, nom ou téléphone" KeyDown="Recherche_KeyDown"/>
+                    <ComboBox x:Name="cmbStatut" Grid.Column="1" Margin="8,0,0,0" SelectionChanged="Filtre_Changed"/>
+                    <Button Grid.Column="2" Content="Rechercher" Margin="8,0,0,0" Click="Rechercher_Click"/>
+                </Grid>
+                <TextBlock x:Name="lblCompte" DockPanel.Dock="Bottom" Style="{StaticResource Discret}" Margin="0,8,0,0"/>
+                <DataGrid x:Name="grille" SelectionChanged="Grille_SelectionChanged">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="TICKET" Binding="{Binding NumeroTicket}" Width="125"/>
+                        <DataGridTextColumn Header="CLIENT" Binding="{Binding NomClient}" Width="*"/>
+                        <DataGridTextColumn Header="TÉLÉPHONE" Binding="{Binding TelephoneClient}" Width="100"/>
+                        <DataGridTextColumn Header="SERVICES" Binding="{Binding Services}" Width="1.3*"/>
+                        <DataGridTextColumn Header="RÉCUP." Binding="{Binding ModeRecuperation, Converter={StaticResource EnumVersLibelle}}" Width="130"/>
+                        <DataGridTextColumn Header="DÉPÔT" Binding="{Binding DateDepot, StringFormat=dd/MM/yyyy}" Width="85"/>
+                        <DataGridTextColumn Header="TOTAL" Binding="{Binding MontantTotal, Converter={StaticResource MontantVersFcfa}}" Width="95"/>
+                        <DataGridTextColumn Header="RESTE" Binding="{Binding ResteAPayer, Converter={StaticResource MontantVersFcfa}}" Width="95"/>
+                        <DataGridTemplateColumn Header="STATUT" Width="115" CellTemplate="{StaticResource PastilleStatut}"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Border>
+
+        <!-- Détail -->
+        <Border Grid.Column="1" Style="{StaticResource Carte}">
+            <Grid>
+                <TextBlock x:Name="lblAucune" Text="Choisissez une commande dans la liste." Style="{StaticResource Discret}"/>
+                <ScrollViewer x:Name="zoneDetail" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock x:Name="lblTicket" FontFamily="Consolas" Foreground="{StaticResource TexteDoux}"/>
+                            <ContentControl x:Name="pastille" HorizontalAlignment="Right" ContentTemplate="{StaticResource PastilleStatut}"/>
+                        </Grid>
+                        <TextBlock x:Name="lblClient" FontSize="20" FontWeight="Bold" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="lblInfos" Style="{StaticResource Discret}"/>
+                        <Border Style="{StaticResource Encadre}" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock x:Name="lblRecuperation" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="lblDates" Style="{StaticResource Discret}"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Vêtements" Style="{StaticResource Etiquette}"/>
+                        <ItemsControl x:Name="listeLignes">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <StackPanel Margin="0,0,70,0">
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Observation}" Style="{StaticResource Discret}"/>
+                                        </StackPanel>
+                                        <TextBlock HorizontalAlignment="Right" FontWeight="SemiBold"
+                                                   Text="{Binding SousTotal, Converter={StaticResource MontantVersFcfa}}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border Style="{StaticResource Encadre}" Margin="0,10,0,0">
+                            <StackPanel x:Name="panMontants"/>
+                        </Border>
+                        <TextBlock Text="Historique" Style="{StaticResource Etiquette}"/>
+                        <ItemsControl x:Name="listeHistorique">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" Style="{StaticResource Discret}" Margin="0,1"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Button Content="Réimprimer le ticket" Margin="0,14,0,0" Click="Ticket_Click"/>
+                        <Button x:Name="btnMode" Margin="0,8,0,0" Click="Mode_Click"/>
+                        <Button x:Name="btnAnnuler" Content="Annuler la commande" Style="{StaticResource BoutonDanger}"
+                                Margin="0,8,0,0" Click="Annuler_Click"/>
+                        <TextBlock x:Name="lblAnnulation" Style="{StaticResource Discret}" Margin="0,6,0,0"
+                                   Text="Annulation réservée à l'administrateur, avant le retrait, le départ en livraison ou la vente."/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -8,7 +8,7 @@
 //
 //  Elles sont créées AUTOMATIQUEMENT par la base (triggers) :
 //    NouvelleCommande -> pour le Laveur (lavage, express, sec...)
-//                        ou pour le Repasseur (service « repassage seul »)
+//                        ou pour le Repasseur (que du « repassage seul »)
 //                        dès qu'une commande arrive dans sa file ;
 //    EmailEchec       -> pour l'Administrateur : un email n'est pas parti ;
 //    AVendre          -> pour l'Administrateur : le délai de grâce après
@@ -79,13 +79,13 @@ public class Notification
     /// <summary>Téléphone du client (utile pour l'appeler si l'email a échoué).</summary>
     public string TelephoneClient { get; set; } = string.Empty;
 
-    /// <summary>Nom du service : le laveur voit tout de suite s'il s'agit d'un express, d'un sec...</summary>
-    public string NomService { get; set; } = string.Empty;
+    /// <summary>Services de la commande : le laveur voit tout de suite s'il y a de l'express, du sec...</summary>
+    public string Services { get; set; } = string.Empty;
 
 
     // ------------------------- Affichage -------------------------
 
     /// <summary>Exemple : « Nouvelle commande : PR-2026-000002 - Lavage express (Ngo Marie) ».</summary>
     public override string ToString() =>
-        $"{Libelles.De(Type)} : {NumeroTicket} - {NomService} ({NomClient})";
+        $"{Libelles.De(Type)} : {NumeroTicket} - {Services} ({NomClient})";
 }
