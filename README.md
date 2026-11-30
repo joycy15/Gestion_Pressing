@@ -19,10 +19,10 @@ Référence fonctionnelle : **Cahier des charges v2** (dossier `docs/`).
 | Clients | Fiche client (téléphone et email obligatoires), adresse, historique, reste à payer |
 | Services et tarifs | 4 services, prix fixe par vêtement **et** par service (grille de tarifs) |
 | Dépôt | Client, service, vêtements, **retrait ou livraison**, total automatique, paiement, ticket imprimé |
-| Atelier | Files du laveur et du repasseur, express en premier, notification à chaque nouvelle commande |
+| Atelier | Files par rôle, priorité express, alertes de retard, indicateurs de charge, historique et annulation par administrateur |
 | Paiements | Seulement notés : espèces, Orange Money, MTN Mobile Money ; au dépôt, au retrait ou au livreur |
 | Retrait | Recherche par ticket ou téléphone, paiement du reste, validation |
-| Livraison | File du livreur dès le dépôt, notifications, départ, paiement du reste, « Livrée » ou échec |
+| Livraison | File du livreur dès le dépôt, départ, contrôle du solde avant confirmation « Livrée » ou retour après échec |
 | Emails | « Commande prête » et « Avertissement de mise en vente », envoyés automatiquement |
 | Ventes | Vente des vêtements non retirés après avertissement et délai de grâce |
 | Paramètres | Délais, frais de livraison, coordonnées du pressing, compte email |
@@ -99,19 +99,27 @@ Gestion_Pressing/
 
 ## Installation (chaque membre)
 
-1. Installer **Visual Studio 2026** (charge « Développement .NET Desktop »), le **SDK .NET 10** et **PostgreSQL 16+** (avec pgAdmin 4).
+1. Installer le SDK .NET 10, PostgreSQL 16+ et pgAdmin 4. Pour Visual Studio, choisir la charge « Développement .NET Desktop ».
 2. Cloner le dépôt et se placer sur la branche commune :
-   ```bash
+   ~~~cmd
    git clone https://github.com/joycy15/Gestion_Pressing.git
    cd Gestion_Pressing
-   git switch pressing
-   ```
-3. Dans **pgAdmin** : créer la base `pressing_db`, puis dans son *Query Tool* exécuter dans l'ordre les scripts du dossier `database/`.
-4. Copier `appsettings.example.json` en **`src/Pressing.UI/appsettings.json`**, mettre votre mot de passe PostgreSQL
-   (et les identifiants du compte email), puis dans Visual Studio : *Propriétés → Copier dans le répertoire de sortie : Copier si plus récent*.
-   **Ce fichier ne va jamais sur GitHub.**
-5. Ouvrir la solution, définir **Pressing.UI** comme projet de démarrage, lancer avec **F5**.
+   git switch --track origin/pressing
+   ~~~
+3. Dans pgAdmin, créer une base de test nommée pressing_db. Dans son Query Tool, exécuter database/01_creation_base.sql, puis database/02_donnees_test.sql. Le premier script recrée les tables : ne l’exécute pas sur une base contenant des données à conserver.
+4. Créer la configuration locale :
+   ~~~cmd
+   copy appsettings.example.json src\Pressing.UI\appsettings.json
+   notepad src\Pressing.UI\appsettings.json
+   ~~~
+   Remplacer [MOT_DE_PASSE_POSTGRESQL] par le mot de passe PostgreSQL. Le mot de passe email SMTP ne sert que si l’envoi d’emails est configuré. appsettings.json est ignoré par Git : ne jamais le pousser.
+5. À la racine du dépôt, restaurer puis lancer :
+   ~~~cmd
+   dotnet restore Gestion_Pressing.slnx
+   dotnet run --project src\Pressing.UI\Pressing.UI.csproj
+   ~~~
 
+L’application ouvre l’écran de connexion. La navigation dépend du rôle du compte connecté. Les comptes de démonstration ci-dessous sont créés par le script 02_donnees_test.sql.
 ### Comptes de test
 
 | Identifiant | Mot de passe | Rôle |
