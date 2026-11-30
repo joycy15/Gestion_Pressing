@@ -1,19 +1,19 @@
-using Pressing.DAL;
+using Pressing.BLL;
 using Pressing.Models;
 
-namespace Pressing.UI;
+namespace Pressing.UI.Forms;
 
-public partial class Form1 : Form
+public sealed class AtelierForm : Form
 {
     private readonly TabControl _onglets = new();
     private readonly Label _etat = new();
+    private readonly Label _indicateurs = new();
     private readonly RoleUtilisateur _roleUtilisateur;
     private readonly Dictionary<string, (DataGridView Grille, Func<List<Commande>> Charger)> _files = new();
 
-    public Form1(RoleUtilisateur roleUtilisateur = RoleUtilisateur.Laveur)
+    public AtelierForm(RoleUtilisateur roleUtilisateur)
     {
         _roleUtilisateur = roleUtilisateur;
-        InitializeComponent();
         ConstruireInterface();
     }
 
@@ -35,12 +35,21 @@ public partial class Form1 : Form
         entete.Resize += (_, _) => actualiser.Location = new Point(entete.ClientSize.Width - actualiser.Width - 24, 26);
         entete.Controls.AddRange([titre, sousTitre, actualiser]);
 
+        _indicateurs.Dock = DockStyle.Top;
+        _indicateurs.Height = 42;
+        _indicateurs.Padding = new Padding(22, 10, 0, 0);
+        _indicateurs.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+        _indicateurs.ForeColor = Color.FromArgb(47, 70, 96);
         _onglets.Dock = DockStyle.Fill;
         _onglets.Padding = new Point(18, 8);
-        AjouterFile("Lavage", CommandeRepository.FileLavage);
-        AjouterFile("Repassage", CommandeRepository.FileRepassage);
-        AjouterFile("Livraisons", CommandeRepository.FileLivraison);
-        AjouterFile("Toutes les commandes", () => CommandeRepository.Rechercher(""));
+        if (_roleUtilisateur is RoleUtilisateur.Administrateur or RoleUtilisateur.Laveur)
+            AjouterFile("Lavage", AtelierService.FileLavage);
+        if (_roleUtilisateur is RoleUtilisateur.Administrateur or RoleUtilisateur.Repasseur)
+            AjouterFile("Repassage", AtelierService.FileRepassage);
+        if (_roleUtilisateur is RoleUtilisateur.Administrateur or RoleUtilisateur.Livreur)
+            AjouterFile("Livraisons", AtelierService.FileLivraison);
+        if (_roleUtilisateur == RoleUtilisateur.Administrateur)
+            AjouterFile("Toutes les commandes", () => AtelierService.Rechercher(""));
 
         _etat.Dock = DockStyle.Bottom;
         _etat.Height = 34;
@@ -50,6 +59,8 @@ public partial class Form1 : Form
 
         Controls.Add(_onglets);
         Controls.Add(_etat);
+        Controls.Add(_onglets);
+        Controls.Add(_indicateurs);
         Controls.Add(entete);
         ActualiserToutesLesFiles();
     }
@@ -84,11 +95,17 @@ public partial class Form1 : Form
         grille.Columns.Add(Texte("PrioriteAffichee", "Priorité", .75F));
         grille.Columns.Add(Texte("DepotAffiche", "Déposé le", 1.0F));
         grille.Columns.Add(Texte("EcheanceAffichee", "Échéance", 1.0F));
+        grille.Columns.Add(Texte("UrgenceAffichee", "Délai", .85F));
         grille.Columns.Add(Texte("VetementsAffiches", "Vêtements", 2.0F));
         grille.CellDoubleClick += (_, e) =>
         {
-            if (e.RowIndex >= 0 && grille.Rows[e.RowIndex].DataBoundItem is Commande commande)
-                AfficherHistorique(commande);
+            if (e.RowIndex >= 0 && grille.Rows[e.RowIndex].DataBoundItem is LigneAtelier ligne)
+                AfficherHistorique(ligne.Source);
+        };
+        grille.RowPrePaint += (_, e) =>
+        {
+            if (e.RowIndex >= 0 && grille.Rows[e.RowIndex].DataBoundItem is LigneAtelier ligne && ligne.EstEnRetard)
+                grille.Rows[e.RowIndex].DefaultCellStyle.BackColor = Color.FromArgb(255, 239, 235);
         };
 
         var actions = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 54, FlowDirection = FlowDirection.LeftToRight, Padding = new Padding(0, 10, 0, 0), WrapContents = false };
@@ -126,7 +143,7 @@ public partial class Form1 : Form
             };
             barreRecherche.Controls.Add(recherche);
             barreRecherche.Controls.Add(boutonRecherche);
-            charger = () => CommandeRepository.Rechercher(recherche.Text);
+            charger = () => AtelierService.Rechercher(recherche.Text);
             page.Controls.Add(barreRecherche);
         }
         page.Controls.Add(grille);
@@ -150,13 +167,18 @@ public partial class Form1 : Form
     {
         try
         {
+            var commandesToutesFiles = new List<Commande>();
             foreach (var (grille, charger) in _files.Values)
             {
                 var commandes = charger();
+                commandesToutesFiles.AddRange(commandes);
                 grille.DataSource = null;
                 grille.DataSource = commandes.Select(c => new LigneAtelier(c)).ToList();
             }
-            _etat.Text = $"Files actualisées à {DateTime.Now:HH:mm} · Double-clique sur une commande pour consulter son historique.";
+            var uniques = commandesToutesFiles.GroupBy(c => c.IdCommande).Select(g => g.First()).ToList();
+            var actives = uniques.Where(c => c.Statut is not (StatutCommande.Retiree or StatutCommande.Livree or StatutCommande.Vendue or StatutCommande.Annulee)).ToList();
+            _indicateurs.Text = $"EN FILE  {actives.Count}     EXPRESS  {uniques.Count(c => c.Prioritaire)}     EN RETARD  {actives.Count(c => c.DateRetraitPrevue < DateTime.Now)}";
+            _etat.Text = $"Mise à jour {DateTime.Now:HH:mm} · Express prioritaire · Double-clique pour ouvrir la traçabilité.";
         }
         catch (Exception ex)
         {
@@ -181,38 +203,33 @@ public partial class Form1 : Form
             if (file == "Lavage" && action == "principal" && c.Statut == StatutCommande.Deposee)
             {
                 description = "démarrer le lavage";
-                modifie = CommandeRepository.ChangerStatut(c.IdCommande, StatutCommande.EnLavage);
+                modifie = AtelierService.ChangerStatut(c.IdCommande, StatutCommande.EnLavage, _roleUtilisateur);
             }
             else if (file == "Lavage" && action == "terminer" && c.Statut == StatutCommande.EnLavage)
             {
                 description = "terminer le lavage";
-                modifie = CommandeRepository.ChangerStatut(c.IdCommande, StatutCommande.EnRepassage);
+                modifie = AtelierService.ChangerStatut(c.IdCommande, StatutCommande.EnRepassage, _roleUtilisateur);
             }
             else if (file == "Repassage" && action == "principal" && c.Statut == StatutCommande.EnRepassage)
             {
                 description = "marquer la commande prête";
-                modifie = CommandeRepository.ChangerStatut(c.IdCommande, StatutCommande.Prete);
+                modifie = AtelierService.ChangerStatut(c.IdCommande, StatutCommande.Prete, _roleUtilisateur);
             }
             else if (file == "Livraisons" && action == "principal" && c.Statut is StatutCommande.Prete or StatutCommande.Avertie)
             {
                 description = "déclarer le départ en livraison";
-                modifie = CommandeRepository.PartirEnLivraison(c.IdCommande);
+                modifie = AtelierService.ChangerStatut(c.IdCommande, StatutCommande.EnLivraison, _roleUtilisateur);
             }
             else if (file == "Livraisons" && action == "livrer" && c.Statut == StatutCommande.EnLivraison)
             {
                 description = "confirmer la livraison";
-                if (c.ResteAPayer > 0)
-                {
-                    MessageBox.Show(this, $"Il reste {Libelles.Fcfa(c.ResteAPayer)} à encaisser. La commande ne peut pas être marquée livrée avant le paiement.", "Paiement requis", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
                 description = "confirmer la livraison";
-                CommandeRepository.Livrer(c.IdCommande, null);
+                AtelierService.ConfirmerLivraison(c.IdCommande, _roleUtilisateur);
             }
             else if (file == "Livraisons" && action == "echec" && c.Statut == StatutCommande.EnLivraison)
             {
                 description = "signaler l’échec de livraison";
-                modifie = CommandeRepository.EchecLivraison(c.IdCommande);
+                modifie = AtelierService.ChangerStatut(c.IdCommande, StatutCommande.Prete, _roleUtilisateur);
             }
             else
             {
@@ -254,7 +271,7 @@ public partial class Form1 : Form
             return;
         try
         {
-            if (!CommandeRepository.Annuler(commande.IdCommande))
+            if (!AtelierService.Annuler(commande.IdCommande, _roleUtilisateur))
                 MessageBox.Show(this, "La commande n’a pas été trouvée.", "Annulation impossible", MessageBoxButtons.OK, MessageBoxIcon.Information);
             else
                 _etat.Text = $"Commande {commande.NumeroTicket} annulée.";
@@ -269,7 +286,7 @@ public partial class Form1 : Form
     {
         try
         {
-            var lignes = HistoriqueRepository.ListerParCommande(commande.IdCommande);
+            var lignes = AtelierService.Historique(commande.IdCommande);
             string texte = lignes.Count == 0
                 ? "Aucun changement de statut enregistré."
                 : string.Join(Environment.NewLine, lignes.Select(h =>
@@ -293,9 +310,8 @@ public partial class Form1 : Form
         public string PrioriteAffichee => Source.Prioritaire ? "Express" : "Normale";
         public string DepotAffiche => Source.DateDepot.ToString("dd/MM HH:mm");
         public string EcheanceAffichee => Source.DateRetraitPrevue.ToString("dd/MM HH:mm");
+        public bool EstEnRetard => Source.DateRetraitPrevue < DateTime.Now && Source.Statut is not (StatutCommande.Retiree or StatutCommande.Livree or StatutCommande.Vendue or StatutCommande.Annulee);
+        public string UrgenceAffichee => EstEnRetard ? "En retard" : Source.Prioritaire ? "Express" : "A temps";
         public string VetementsAffiches => string.Join(", ", Source.Lignes.Select(l => $"{l.Quantite} × {l.LibelleVetement}"));
     }
 }
-
-
-

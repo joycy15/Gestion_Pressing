@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Pressing.Models\Pressing.Models.csproj" />
+    <ProjectReference Include="..\Pressing.DAL\Pressing.DAL.csproj" />
+  </ItemGroup>
+</Project>
