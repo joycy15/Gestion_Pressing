@@ -48,6 +48,7 @@ public partial class FenetrePrincipale : Window
             new("COMPTOIR", "", "Commandes", "Filtrez par statut, ouvrez le détail et l'historique", caisse, () => new CommandesPage()),
             new("COMPTOIR", "", "Retrait", "Retrouvez la commande, vérifiez les articles, encaissez le reste", caisse, () => new RetraitPage()),
             new("COMPTOIR", "", "Clients", "Fiche client, historique des commandes et reste dû", caisse, () => new ClientsPage()),
+            new("COMPTOIR", "\uE8D7", "Vérifier un reçu", "Scannez le QR code : authenticité de la signature numérique", caisse, () => new VerificationRecuPage()),
             new("ATELIER", "", "Lavage", "Vos commandes à laver · express en premier", new[] { RoleUtilisateur.Laveur }, () => new AtelierPage(AtelierPage.Mode.Lavage)),
             new("ATELIER", "", "Repassage", "Commandes lavées et « repassage seul » · express en premier", new[] { RoleUtilisateur.Repasseur }, () => new AtelierPage(AtelierPage.Mode.Repassage)),
             new("LIVRAISON", "", "Livraisons", "Les commandes à livrer, dès le dépôt", new[] { RoleUtilisateur.Livreur }, () => new LivraisonsPage()),

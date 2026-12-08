@@ -87,7 +87,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <Button Content="Réimprimer le ticket" Margin="0,14,0,0" Click="Ticket_Click"/>
+                        <Button Content="Réimprimer le reçu" Margin="0,14,0,0" Click="Ticket_Click"/>
                         <Button x:Name="btnMode" Margin="0,8,0,0" Click="Mode_Click"/>
                         <Button x:Name="btnAnnuler" Content="Annuler la commande" Style="{StaticResource BoutonDanger}"
                                 Margin="0,8,0,0" Click="Annuler_Click"/>
