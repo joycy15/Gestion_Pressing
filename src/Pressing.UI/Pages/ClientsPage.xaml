@@ -6,12 +6,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="420"/>
-        </Grid.ColumnDefinitions>
 
-        <Border Style="{StaticResource Carte}" Margin="0,0,16,0">
+        <Border Style="{StaticResource Carte}">
             <DockPanel>
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
@@ -36,7 +32,10 @@
             </DockPanel>
         </Border>
 
-        <Border Grid.Column="1" Style="{StaticResource Carte}">
+        <!-- Panneau latéral : s'ouvre au clic sur une ligne, se ferme avec la croix -->
+        <Border x:Name="tiroir" Style="{StaticResource Tiroir}" Width="460" Visibility="Collapsed" Margin="0,0,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Top" Style="{StaticResource BoutonFermer}" Margin="0,0,0,6" Click="FermerTiroir_Click"/>
             <Grid>
                 <TextBlock x:Name="lblAucun" Text="Choisissez un client dans la liste." Style="{StaticResource Discret}"/>
                 <DockPanel x:Name="zoneFiche" Visibility="Collapsed">
@@ -75,6 +74,7 @@
                     </DataGrid>
                 </DockPanel>
             </Grid>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

@@ -50,6 +50,12 @@ public partial class CommandesPage : UserControl
         }
     }
 
+    private void FermerTiroir_Click(object sender, RoutedEventArgs e)
+    {
+        grille.SelectedItem = null;
+        Tiroir.Fermer(tiroir);
+    }
+
     private void Rechercher_Click(object sender, RoutedEventArgs e) => Charger();
 
     private void Recherche_KeyDown(object sender, KeyEventArgs e)
@@ -78,6 +84,7 @@ public partial class CommandesPage : UserControl
 
         lblAucune.Visibility = Visibility.Collapsed;
         zoneDetail.Visibility = Visibility.Visible;
+        Tiroir.Ouvrir(tiroir);
 
         lblTicket.Text = c.NumeroTicket;
         pastille.Content = c;

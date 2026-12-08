@@ -28,12 +28,8 @@
     </UserControl.Resources>
 
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="380"/>
-        </Grid.ColumnDefinitions>
 
-        <DockPanel Margin="0,0,16,0">
+        <DockPanel>
             <Border x:Name="bandeau" DockPanel.Dock="Top" Background="{StaticResource Petrole}" CornerRadius="12"
                     Padding="14,10" Margin="0,0,0,14" Visibility="Collapsed">
                 <Grid>
@@ -53,8 +49,10 @@
             </ScrollViewer>
         </DockPanel>
 
-        <!-- Panneau d'action -->
-        <Border Grid.Column="1" Style="{StaticResource Carte}">
+        <!-- Panneau latéral : s'ouvre au clic sur une ligne, se ferme avec la croix -->
+        <Border x:Name="tiroir" Style="{StaticResource Tiroir}" Width="420" Visibility="Collapsed" Margin="0,0,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Top" Style="{StaticResource BoutonFermer}" Margin="0,0,0,6" Click="FermerTiroir_Click"/>
             <Grid>
                 <TextBlock x:Name="lblAucune" Text="Choisissez une commande à gauche." Style="{StaticResource Discret}"/>
                 <StackPanel x:Name="panAction" Visibility="Collapsed">
@@ -86,6 +84,7 @@
                                Text="Cette commande est encore à l'atelier : vous serez notifié quand elle sera prête."/>
                 </StackPanel>
             </Grid>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

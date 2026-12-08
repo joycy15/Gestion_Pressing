@@ -64,7 +64,11 @@ public partial class LivraisonsPage : UserControl
         lblAucune.Visibility = c is null ? Visibility.Visible : Visibility.Collapsed;
         panAction.Visibility = c is null ? Visibility.Collapsed : Visibility.Visible;
         if (c is null)
+        {
+            Tiroir.Fermer(tiroir);
             return;
+        }
+        Tiroir.Ouvrir(tiroir);
 
         lblChoix.Text = $"{c.NomClient} · {c.NumeroTicket}";
         lblChoixInfos.Text = $"{c.AdresseLivraison}\nTél. {c.TelephoneClient} · {c.Services}";
@@ -88,6 +92,8 @@ public partial class LivraisonsPage : UserControl
         g.Children.Add(new TextBlock { Text = montant, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right });
         panMontants.Children.Add(g);
     }
+
+    private void FermerTiroir_Click(object sender, RoutedEventArgs e) => Afficher(null);
 
     private void Partir_Click(object sender, RoutedEventArgs e)
     {
