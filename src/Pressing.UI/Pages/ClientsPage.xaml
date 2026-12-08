@@ -22,11 +22,8 @@
                 <TextBlock x:Name="lblCompte" DockPanel.Dock="Bottom" Style="{StaticResource Discret}" Margin="0,8,0,0"/>
                 <DataGrid x:Name="grille" SelectionChanged="Grille_SelectionChanged">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="NOM" Binding="{Binding NomComplet}" Width="*" MinWidth="130"/>
-                        <DataGridTextColumn Header="TÉLÉPHONE" Binding="{Binding Telephone}" Width="120"/>
-                        <DataGridTextColumn Header="EMAIL" Binding="{Binding Email}" Width="1.2*" MinWidth="170"/>
-                        <DataGridTextColumn Header="ADRESSE" Binding="{Binding Adresse}" Width="*" MinWidth="130"/>
-                        <DataGridTextColumn Header="DEPUIS" Binding="{Binding DateInscription, StringFormat=dd/MM/yyyy}" Width="90"/>
+                        <DataGridTextColumn Header="NOM" Binding="{Binding NomComplet}" Width="*" MinWidth="200"/>
+                        <DataGridTextColumn Header="TÉLÉPHONE" Binding="{Binding Telephone}" Width="170"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>

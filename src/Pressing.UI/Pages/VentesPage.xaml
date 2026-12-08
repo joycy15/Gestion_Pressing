@@ -14,14 +14,9 @@
                 <TextBlock x:Name="lblRegle" DockPanel.Dock="Bottom" Style="{StaticResource Discret}" Margin="0,8,0,0" TextWrapping="Wrap"/>
                 <DataGrid x:Name="grille" SelectionChanged="Grille_SelectionChanged">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="TICKET" Binding="{Binding Commande.NumeroTicket}" Width="125"/>
-                        <DataGridTextColumn Header="CLIENT" Binding="{Binding Commande.NomClient}" Width="*" MinWidth="130"/>
-                        <DataGridTextColumn Header="TÉLÉPHONE" Binding="{Binding Commande.TelephoneClient}" Width="105"/>
-                        <DataGridTextColumn Header="PRÊTE LE" Binding="{Binding Commande.DatePrete, StringFormat=dd/MM/yyyy}" Width="90"/>
-                        <DataGridTextColumn Header="AVERTIE LE" Binding="{Binding Commande.DateAvertissement, StringFormat=dd/MM/yyyy}" Width="90"/>
-                        <DataGridTextColumn Header="VENTE POSSIBLE" Binding="{Binding Possible}" Width="125"/>
-                        <DataGridTextColumn Header="TOTAL" Binding="{Binding Commande.MontantTotal, Converter={StaticResource MontantVersFcfa}}" Width="100"/>
-                        <DataGridTextColumn Header="RESTE DÛ" Binding="{Binding Commande.ResteAPayer, Converter={StaticResource MontantVersFcfa}}" Width="95"/>
+                        <DataGridTextColumn Header="TICKET" Binding="{Binding Commande.NumeroTicket}" Width="170"/>
+                        <DataGridTextColumn Header="CLIENT" Binding="{Binding Commande.NomClient}" Width="*" MinWidth="180"/>
+                        <DataGridTextColumn Header="VENTE POSSIBLE" Binding="{Binding Possible}" Width="180"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
