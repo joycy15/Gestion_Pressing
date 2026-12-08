@@ -200,3 +200,13 @@ Chaque reçu imprimé porte un **QR code signé** (ECDSA P-256 / SHA-256).
 ## Architecture orientée objet (module reçus)
 
 `Pressing.BLL/Recus` : interfaces `ISignataire`, `IVerificateurSignature`, `IRegistreCles`, `IGenerateurQr` ; implémentations interchangeables ; `RecuService` reçoit ses dépendances par le constructeur (injection) ; `Fabrique` est la seule classe qui assemble les pièces. Les données (`DonneesRecu`, `RecuSigne`) sont immuables.
+
+### Principes POO appliqués (branche `poo`)
+
+| Principe | Où |
+|---|---|
+| Abstraction / interfaces | `Pressing.BLL/Recus/Abstractions.cs` |
+| Injection de dépendances | `RecuService` (constructeur), assemblé par `Fabrique` |
+| Héritage + polymorphisme | `ProfilRole` → `ProfilAdministrateur`, `ProfilCaissier`… ; `GabaritEmail` → `GabaritPret`, `GabaritAvertissement` |
+| Encapsulation | `DonneesRecu`/`RecuSigne` immuables ; règles de statut dans `Commande` (`PeutEtreAnnulee`, `ModeRecuperationModifiable`) |
+| Responsabilité unique | UI → BLL → DAL ; les gabarits d'email ne lisent pas la base |

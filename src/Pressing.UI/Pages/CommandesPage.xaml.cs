@@ -99,12 +99,10 @@ public partial class CommandesPage : UserControl
         listeHistorique.ItemsSource = AtelierService.Historique(c.IdCommande).Select(h => h.ToString()).ToList();
 
         // Boutons selon le rôle et l'état de la commande
-        bool modifiable = c.Statut is not (StatutCommande.EnLivraison or StatutCommande.Livree or StatutCommande.Retiree
-                                           or StatutCommande.Vendue or StatutCommande.Annulee);
+        bool modifiable = c.ModeRecuperationModifiable;
         btnMode.Content = c.EstALivrer ? "Le client viendra au pressing (retrait)" : "Le client veut être livré";
         btnMode.Visibility = Session.APermis(RoleUtilisateur.Caissier) && modifiable ? Visibility.Visible : Visibility.Collapsed;
-        bool annulable = c.Statut is StatutCommande.Deposee or StatutCommande.EnLavage or StatutCommande.EnRepassage
-                                    or StatutCommande.Prete or StatutCommande.Avertie;
+        bool annulable = c.PeutEtreAnnulee;
         btnAnnuler.Visibility = Session.APermis() && annulable ? Visibility.Visible : Visibility.Collapsed;
         lblAnnulation.Visibility = btnAnnuler.Visibility;
     }
