@@ -1,6 +1,5 @@
 <!--
-  TableauDeBordPage (maquette page 2) : compteurs par statut, commandes
-  récentes, encaissé du jour par mode, alertes de l'administrateur.
+  TableauDeBordPage (maquette page 2) : compteurs par statut, graphique, encaissé du jour par mode, alertes de l'administrateur.
 -->
 <UserControl x:Class="Pressing.UI.Pages.TableauDeBordPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -46,24 +45,17 @@
                 <ColumnDefinition Width="360"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Commandes récentes -->
+            <!-- Graphique (recettes des 7 jours pour l'administrateur, commandes par statut sinon) -->
             <Border Style="{StaticResource Carte}" Margin="0,0,16,0">
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
-                        <TextBlock Text="Commandes récentes" Style="{StaticResource Section}"/>
-                        <Button Content="Toutes les commandes →" HorizontalAlignment="Right" Height="30" Click="Commandes_Click"/>
+                        <StackPanel>
+                            <TextBlock x:Name="lblTitreGraphique" Style="{StaticResource Section}"/>
+                            <TextBlock x:Name="lblSousTitreGraphique" Style="{StaticResource Discret}"/>
+                        </StackPanel>
+                        <Button Content="Toutes les commandes →" HorizontalAlignment="Right" VerticalAlignment="Top" Height="30" Click="Commandes_Click"/>
                     </Grid>
-                    <DataGrid x:Name="grille">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="TICKET" Binding="{Binding NumeroTicket}" Width="122"/>
-                            <DataGridTextColumn Header="CLIENT" Binding="{Binding NomClient}" Width="*" MinWidth="110"/>
-                            <DataGridTextColumn Header="SERVICES" Binding="{Binding Services}" Width="1.4*" MinWidth="120"/>
-                            <DataGridTextColumn Header="RÉCUPÉRATION" Binding="{Binding ModeRecuperation, Converter={StaticResource EnumVersLibelle}}" Width="128"/>
-                            <DataGridTextColumn Header="TOTAL" Binding="{Binding MontantTotal, Converter={StaticResource MontantVersFcfa}}" Width="100"/>
-                            <DataGridTextColumn Header="PAIEMENT" Binding="{Binding StatutPaiement, Converter={StaticResource EnumVersLibelle}}" Width="130"/>
-                            <DataGridTemplateColumn Header="STATUT" Width="120" CellTemplate="{StaticResource PastilleStatut}"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                    <Grid x:Name="zoneGraphique" Margin="0,10,0,0"/>
                 </DockPanel>
             </Border>
 
