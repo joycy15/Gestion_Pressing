@@ -29,9 +29,9 @@
                 <DataGrid x:Name="grille" SelectionChanged="Grille_SelectionChanged">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="TICKET" Binding="{Binding NumeroTicket}" Width="125"/>
-                        <DataGridTextColumn Header="CLIENT" Binding="{Binding NomClient}" Width="*"/>
+                        <DataGridTextColumn Header="CLIENT" Binding="{Binding NomClient}" Width="*" MinWidth="130"/>
                         <DataGridTextColumn Header="TÉLÉPHONE" Binding="{Binding TelephoneClient}" Width="100"/>
-                        <DataGridTextColumn Header="SERVICES" Binding="{Binding Services}" Width="1.3*"/>
+                        <DataGridTextColumn Header="SERVICES" Binding="{Binding Services}" Width="1.3*" MinWidth="170"/>
                         <DataGridTextColumn Header="RÉCUP." Binding="{Binding ModeRecuperation, Converter={StaticResource EnumVersLibelle}}" Width="130"/>
                         <DataGridTextColumn Header="DÉPÔT" Binding="{Binding DateDepot, StringFormat=dd/MM/yyyy}" Width="85"/>
                         <DataGridTextColumn Header="TOTAL" Binding="{Binding MontantTotal, Converter={StaticResource MontantVersFcfa}}" Width="95"/>

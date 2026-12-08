@@ -26,10 +26,10 @@
                 <TextBlock x:Name="lblCompte" DockPanel.Dock="Bottom" Style="{StaticResource Discret}" Margin="0,8,0,0"/>
                 <DataGrid x:Name="grille" SelectionChanged="Grille_SelectionChanged">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="NOM" Binding="{Binding NomComplet}" Width="*"/>
+                        <DataGridTextColumn Header="NOM" Binding="{Binding NomComplet}" Width="*" MinWidth="130"/>
                         <DataGridTextColumn Header="TÉLÉPHONE" Binding="{Binding Telephone}" Width="120"/>
-                        <DataGridTextColumn Header="EMAIL" Binding="{Binding Email}" Width="1.2*"/>
-                        <DataGridTextColumn Header="ADRESSE" Binding="{Binding Adresse}" Width="*"/>
+                        <DataGridTextColumn Header="EMAIL" Binding="{Binding Email}" Width="1.2*" MinWidth="170"/>
+                        <DataGridTextColumn Header="ADRESSE" Binding="{Binding Adresse}" Width="*" MinWidth="130"/>
                         <DataGridTextColumn Header="DEPUIS" Binding="{Binding DateInscription, StringFormat=dd/MM/yyyy}" Width="90"/>
                     </DataGrid.Columns>
                 </DataGrid>
@@ -69,7 +69,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="TICKET" Binding="{Binding NumeroTicket}" Width="120"/>
                             <DataGridTextColumn Header="DÉPÔT" Binding="{Binding DateDepot, StringFormat=dd/MM/yy}" Width="70"/>
-                            <DataGridTextColumn Header="TOTAL" Binding="{Binding MontantTotal, Converter={StaticResource MontantVersFcfa}}" Width="*"/>
+                            <DataGridTextColumn Header="TOTAL" Binding="{Binding MontantTotal, Converter={StaticResource MontantVersFcfa}}" Width="*" MinWidth="130"/>
                             <DataGridTemplateColumn Header="STATUT" Width="105" CellTemplate="{StaticResource PastilleStatut}"/>
                         </DataGrid.Columns>
                     </DataGrid>

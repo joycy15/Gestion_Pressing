@@ -55,10 +55,10 @@
                     </Grid>
                     <DataGrid x:Name="grille">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="TICKET" Binding="{Binding NumeroTicket}" Width="130"/>
-                            <DataGridTextColumn Header="CLIENT" Binding="{Binding NomClient}" Width="*"/>
-                            <DataGridTextColumn Header="SERVICES" Binding="{Binding Services}" Width="1.4*"/>
-                            <DataGridTextColumn Header="RÉCUPÉRATION" Binding="{Binding ModeRecuperation, Converter={StaticResource EnumVersLibelle}}" Width="140"/>
+                            <DataGridTextColumn Header="TICKET" Binding="{Binding NumeroTicket}" Width="122"/>
+                            <DataGridTextColumn Header="CLIENT" Binding="{Binding NomClient}" Width="*" MinWidth="110"/>
+                            <DataGridTextColumn Header="SERVICES" Binding="{Binding Services}" Width="1.4*" MinWidth="120"/>
+                            <DataGridTextColumn Header="RÉCUPÉRATION" Binding="{Binding ModeRecuperation, Converter={StaticResource EnumVersLibelle}}" Width="128"/>
                             <DataGridTextColumn Header="TOTAL" Binding="{Binding MontantTotal, Converter={StaticResource MontantVersFcfa}}" Width="100"/>
                             <DataGridTextColumn Header="PAIEMENT" Binding="{Binding StatutPaiement, Converter={StaticResource EnumVersLibelle}}" Width="130"/>
                             <DataGridTemplateColumn Header="STATUT" Width="120" CellTemplate="{StaticResource PastilleStatut}"/>

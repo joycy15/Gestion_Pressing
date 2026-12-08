@@ -19,7 +19,7 @@
                 <DataGrid x:Name="grille" SelectionChanged="Grille_SelectionChanged">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="TICKET" Binding="{Binding Commande.NumeroTicket}" Width="125"/>
-                        <DataGridTextColumn Header="CLIENT" Binding="{Binding Commande.NomClient}" Width="*"/>
+                        <DataGridTextColumn Header="CLIENT" Binding="{Binding Commande.NomClient}" Width="*" MinWidth="130"/>
                         <DataGridTextColumn Header="TÉLÉPHONE" Binding="{Binding Commande.TelephoneClient}" Width="105"/>
                         <DataGridTextColumn Header="PRÊTE LE" Binding="{Binding Commande.DatePrete, StringFormat=dd/MM/yyyy}" Width="90"/>
                         <DataGridTextColumn Header="AVERTIE LE" Binding="{Binding Commande.DateAvertissement, StringFormat=dd/MM/yyyy}" Width="90"/>
