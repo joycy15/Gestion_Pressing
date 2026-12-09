@@ -94,14 +94,17 @@ Chaque **ligne** de la commande (un type de vêtement × une quantité) porte **
 
 ```
 Gestion_Pressing/
-├── database/                 Scripts PostgreSQL (création des tables, données de test)
-├── docs/                     Cahier des charges, diagrammes UML, maquettes
+├── database/                 Scripts PostgreSQL : 01 création, 02 données de test,
+│                             03 migration des reçus signés (bases existantes)
 ├── src/
-│   ├── Pressing.Models/      Classes des tables + énumérations
+│   ├── Pressing.Models/      Classes des tables, énumérations, reçu signé, profils de rôle
 │   ├── Pressing.DAL/         Connexion PostgreSQL, requêtes, transactions
-│   ├── Pressing.BLL/         Règles de gestion, mots de passe, envoi des emails
+│   ├── Pressing.BLL/         Règles de gestion, emails, reçus signés (QR code), recherche
 │   └── Pressing.UI/          Application WPF « PressiGest » (projet de démarrage)
+├── archive/
+│   └── Membre5/              Module de démonstration WebUI du membre 5 (hors de l'application finale)
 ├── appsettings.example.json  Modèle de configuration (sans mot de passe)
+├── Gestion_Pressing.slnx     Solution : les 4 projets de src/
 ├── .gitignore
 └── README.md
 ```
@@ -201,7 +204,7 @@ Chaque reçu imprimé porte un **QR code signé** (ECDSA P-256 / SHA-256).
 
 `Pressing.BLL/Recus` : interfaces `ISignataire`, `IVerificateurSignature`, `IRegistreCles`, `IGenerateurQr` ; implémentations interchangeables ; `RecuService` reçoit ses dépendances par le constructeur (injection) ; `Fabrique` est la seule classe qui assemble les pièces. Les données (`DonneesRecu`, `RecuSigne`) sont immuables.
 
-### Principes POO appliqués (branche `poo`)
+### Principes POO appliqués
 
 | Principe | Où |
 |---|---|
