@@ -20,6 +20,7 @@
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
+using Pressing.BLL.Emails;
 using Pressing.DAL;
 using Pressing.Models;
 
@@ -42,10 +43,11 @@ public static class EmailService
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(nomPressing, expediteur));
             message.To.Add(new MailboxAddress(c.NomClient, c.EmailClient));
-            message.Subject = type == TypeEmail.Pret
-                ? $"{nomPressing} : votre commande {c.NumeroTicket} est prête"
-                : $"{nomPressing} : commande {c.NumeroTicket} non récupérée";
-            message.Body = new TextPart("plain") { Text = Corps(c, type, nomPressing) };
+            // Polymorphisme : chaque type d'email a sa classe qui rédige sujet et texte
+            GabaritEmail gabarit = GabaritEmail.Pour(type);
+            ContexteEmail contexte = LireContexte(nomPressing);
+            message.Subject = gabarit.Sujet(c, contexte);
+            message.Body = new TextPart("plain") { Text = gabarit.Corps(c, contexte) };
 
             using var smtp = new SmtpClient { Timeout = 20000 };
             await smtp.ConnectAsync(serveur, port, SecureSocketOptions.StartTlsWhenAvailable);
@@ -130,31 +132,12 @@ public static class EmailService
     /// <summary>Journal des emails (les plus récents d'abord).</summary>
     public static List<EmailEnvoye> Journal() => EmailRepository.ListerRecents();
 
-    /// <summary>Texte de l'email.</summary>
-    private static string Corps(Commande c, TypeEmail type, string nomPressing)
-    {
-        string adresse = ParametreRepository.Lire(Parametre.AdressePressing) ?? string.Empty;
-        string telephone = ParametreRepository.Lire(Parametre.TelephonePressing) ?? string.Empty;
-        string horaires = ParametreRepository.Lire(Parametre.HorairesPressing) ?? string.Empty;
-        string reste = c.ResteAPayer > 0 ? $"Reste à payer : {Libelles.Fcfa(c.ResteAPayer)}." : "Votre commande est entièrement payée.";
-
-        if (type == TypeEmail.Pret)
-        {
-            string retrait = c.EstALivrer
-                ? $"Notre livreur va vous l'apporter à l'adresse : {c.AdresseLivraison}. Il vous appellera avant de passer."
-                : $"Vous pouvez la retirer au pressing : {adresse} ({horaires}). " +
-                  $"Sans retrait sous {ParametreRepository.LireEntier(Parametre.DelaiAvertissementJours, 30)} jours, " +
-                  "vous recevrez un avertissement avant mise en vente.";
-            return $"Bonjour {c.NomClient},\n\n" +
-                   $"Votre commande {c.NumeroTicket} ({c.Services}) est prête.\n{retrait}\n{reste}\n\n" +
-                   $"Merci de votre confiance,\n{nomPressing} - {telephone}";
-        }
-
-        DateTime limite = DateTime.Today.AddDays(ParametreRepository.LireEntier(Parametre.DelaiGraceJours, 7));
-        return $"Bonjour {c.NomClient},\n\n" +
-               $"Votre commande {c.NumeroTicket} est prête depuis le {c.DatePrete:dd/MM/yyyy} et n'a pas été récupérée.\n" +
-               $"Sans retrait avant le {limite:dd/MM/yyyy}, les vêtements seront mis en vente ; " +
-               "les sommes déjà versées ne seront pas remboursées.\n" +
-               $"{reste}\nAdresse : {adresse} ({horaires}).\n\n{nomPressing} - {telephone}";
-    }
+    /// <summary>Lit les réglages du pressing utilisés dans les textes des emails.</summary>
+    private static ContexteEmail LireContexte(string nomPressing) => new(
+        nomPressing,
+        ParametreRepository.Lire(Parametre.AdressePressing) ?? string.Empty,
+        ParametreRepository.Lire(Parametre.TelephonePressing) ?? string.Empty,
+        ParametreRepository.Lire(Parametre.HorairesPressing) ?? string.Empty,
+        ParametreRepository.LireEntier(Parametre.DelaiAvertissementJours, 30),
+        ParametreRepository.LireEntier(Parametre.DelaiGraceJours, 7));
 }

@@ -17,9 +17,12 @@ public static class ClientService
     // Même règle que la contrainte ck_client_email de la base
     private static readonly Regex FormatEmail = new(@"^[^@\s]+@[^@\s]+\.[^@\s]+$");
 
-    /// <summary>Tous les clients, ou ceux qui correspondent au texte (nom, téléphone, email).</summary>
+    /// <summary>Tous les clients, ou ceux qui correspondent au texte (nom, téléphone, email), recherche tolérante.</summary>
     public static List<Client> Rechercher(string? texte) =>
-        string.IsNullOrWhiteSpace(texte) ? ClientRepository.ListerTous() : ClientRepository.Rechercher(texte);
+        string.IsNullOrWhiteSpace(texte)
+            ? ClientRepository.ListerTous()
+            : RechercheFlexible.Filtrer(ClientRepository.ListerTous(), texte,
+                c => $"{c.Nom} {c.Prenom} {c.Telephone} {c.Email}");
 
     /// <summary>Client par numéro de téléphone exact (dépôt rapide), ou null.</summary>
     public static Client? ParTelephone(string telephone) =>

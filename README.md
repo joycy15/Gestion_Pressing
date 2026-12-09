@@ -185,3 +185,28 @@ Le dossier `publication/` n'est jamais envoyé sur GitHub.
 - Commits courts et clairs : `git commit -m "Ajout de la recherche client"`.
 - Pour partager : `git push`, puis **Pull Request `votreprenom` → `pressing`** sur GitHub.
 - Ne jamais envoyer `appsettings.json`, `bin/`, `obj/`, `.vs/`.
+
+
+## Reçu signé numériquement (QR code)
+
+Chaque reçu imprimé porte un **QR code signé** (ECDSA P-256 / SHA-256).
+
+- Le QR contient : ticket, date d'émission, total, payé, nombre d'articles, employé, empreinte de clé et **signature**.
+- La **clé privée** reste sur le poste : `%LOCALAPPDATA%\PressiGest\signature.key` (créée au premier reçu, à ne jamais copier sur GitHub).
+- La **clé publique** est publiée dans la table `cle_signature` : tous les postes peuvent vérifier.
+- Menu **COMPTOIR → Vérifier un reçu** : scannez le QR (lecteur USB) ou collez son texte → verdict *authentique / modifié / falsifié*.
+- Base existante : exécuter `database/03_migration_recu_signe.sql` une fois. Package ajouté : QRCoder 1.6.0 (automatique via `dotnet build`).
+
+## Architecture orientée objet (module reçus)
+
+`Pressing.BLL/Recus` : interfaces `ISignataire`, `IVerificateurSignature`, `IRegistreCles`, `IGenerateurQr` ; implémentations interchangeables ; `RecuService` reçoit ses dépendances par le constructeur (injection) ; `Fabrique` est la seule classe qui assemble les pièces. Les données (`DonneesRecu`, `RecuSigne`) sont immuables.
+
+### Principes POO appliqués (branche `poo`)
+
+| Principe | Où |
+|---|---|
+| Abstraction / interfaces | `Pressing.BLL/Recus/Abstractions.cs` |
+| Injection de dépendances | `RecuService` (constructeur), assemblé par `Fabrique` |
+| Héritage + polymorphisme | `ProfilRole` → `ProfilAdministrateur`, `ProfilCaissier`… ; `GabaritEmail` → `GabaritPret`, `GabaritAvertissement` |
+| Encapsulation | `DonneesRecu`/`RecuSigne` immuables ; règles de statut dans `Commande` (`PeutEtreAnnulee`, `ModeRecuperationModifiable`) |
+| Responsabilité unique | UI → BLL → DAL ; les gabarits d'email ne lisent pas la base |

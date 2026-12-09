@@ -16,7 +16,7 @@
 DROP VIEW IF EXISTS vue_encaissements, vue_commandes_a_vendre, vue_commandes_a_avertir,
                     vue_file_livraison, vue_file_repassage, vue_file_lavage, vue_tarifs,
                     vue_commande_solde CASCADE;
-DROP TABLE IF EXISTS notification, email_envoye, historique_statut, paiement, ligne_commande,
+DROP TABLE IF EXISTS cle_signature, notification, email_envoye, historique_statut, paiement, ligne_commande,
                      commande, tarif, type_vetement, service, client, utilisateur, parametre CASCADE;
 DROP FUNCTION IF EXISTS fn_utilisateur_courant() CASCADE;
 DROP FUNCTION IF EXISTS fn_recalculer_statut_paiement(INT) CASCADE;
@@ -51,6 +51,14 @@ CREATE TABLE utilisateur (
         CONSTRAINT ck_utilisateur_role CHECK (role IN ('Administrateur', 'Caissier', 'Laveur', 'Repasseur', 'Livreur')),
     actif             BOOLEAN      NOT NULL DEFAULT TRUE,
     date_creation     TIMESTAMP(0) NOT NULL DEFAULT LOCALTIMESTAMP(0)
+);
+
+-- Annuaire des clés PUBLIQUES qui signent les reçus (la clé privée reste sur le poste)
+CREATE TABLE cle_signature (
+    empreinte      VARCHAR(16)  PRIMARY KEY,                       -- 8 premiers caractères du SHA-256 de la clé
+    cle_publique   TEXT         NOT NULL,                          -- Base64 (SubjectPublicKeyInfo ECDSA P-256)
+    id_utilisateur INT          REFERENCES utilisateur(id_utilisateur),  -- qui a émis le premier reçu avec cette clé
+    date_creation  TIMESTAMP(0) NOT NULL DEFAULT LOCALTIMESTAMP(0)
 );
 
 CREATE TABLE client (

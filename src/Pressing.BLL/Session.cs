@@ -46,6 +46,5 @@ public static class Session
     /// L'administrateur a toujours le droit.
     /// </summary>
     public static bool APermis(params RoleUtilisateur[] roles) =>
-        Connecte is not null &&
-        (Connecte.Role == RoleUtilisateur.Administrateur || roles.Contains(Connecte.Role));
+        Connecte is not null && Connecte.Profil.Autorise(roles);   // chaque rôle décide lui-même
 }

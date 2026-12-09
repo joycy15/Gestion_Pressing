@@ -83,11 +83,11 @@
                     </StackPanel>
                     <DataGrid x:Name="grilleLignes" Margin="0,12,0,0">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="VÊTEMENT" Binding="{Binding LibelleVetement}" Width="*"/>
-                            <DataGridTextColumn Header="SERVICE" Binding="{Binding NomService}" Width="*"/>
+                            <DataGridTextColumn Header="VÊTEMENT" Binding="{Binding LibelleVetement}" Width="*" MinWidth="130"/>
+                            <DataGridTextColumn Header="SERVICE" Binding="{Binding NomService}" Width="*" MinWidth="130"/>
                             <DataGridTextColumn Header="QTÉ" Binding="{Binding Quantite}" Width="50"/>
                             <DataGridTextColumn Header="PRIX UNIT." Binding="{Binding PrixUnitaire, Converter={StaticResource MontantVersFcfa}}" Width="100"/>
-                            <DataGridTextColumn Header="OBSERVATION" Binding="{Binding Observation}" Width="*"/>
+                            <DataGridTextColumn Header="OBSERVATION" Binding="{Binding Observation}" Width="*" MinWidth="130"/>
                             <DataGridTextColumn Header="SOUS-TOTAL" Binding="{Binding SousTotal, Converter={StaticResource MontantVersFcfa}}" Width="100"/>
                             <DataGridTemplateColumn Width="44">
                                 <DataGridTemplateColumn.CellTemplate>

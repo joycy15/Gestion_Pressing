@@ -18,9 +18,9 @@
                 </Grid.ColumnDefinitions>
                 <DataGrid x:Name="grilleUtilisateurs" SelectionChanged="Utilisateur_Selection" Margin="0,0,16,0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="NOM" Binding="{Binding Nom}" Width="*"/>
-                        <DataGridTextColumn Header="IDENTIFIANT" Binding="{Binding Login}" Width="*"/>
-                        <DataGridTextColumn Header="RÔLE" Binding="{Binding Role, Converter={StaticResource EnumVersLibelle}}" Width="*"/>
+                        <DataGridTextColumn Header="NOM" Binding="{Binding Nom}" Width="*" MinWidth="130"/>
+                        <DataGridTextColumn Header="IDENTIFIANT" Binding="{Binding Login}" Width="*" MinWidth="130"/>
+                        <DataGridTextColumn Header="RÔLE" Binding="{Binding Role, Converter={StaticResource EnumVersLibelle}}" Width="*" MinWidth="130"/>
                         <DataGridCheckBoxColumn Header="ACTIF" Binding="{Binding Actif}" Width="60" IsReadOnly="True"/>
                     </DataGrid.Columns>
                 </DataGrid>
@@ -53,8 +53,8 @@
                 </Grid.ColumnDefinitions>
                 <DataGrid x:Name="grilleServices" SelectionChanged="Service_Selection" Margin="0,0,16,0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="SERVICE" Binding="{Binding Nom}" Width="*"/>
-                        <DataGridTextColumn Header="CIRCUIT" Binding="{Binding Circuit, Converter={StaticResource EnumVersLibelle}}" Width="*"/>
+                        <DataGridTextColumn Header="SERVICE" Binding="{Binding Nom}" Width="*" MinWidth="130"/>
+                        <DataGridTextColumn Header="CIRCUIT" Binding="{Binding Circuit, Converter={StaticResource EnumVersLibelle}}" Width="*" MinWidth="130"/>
                         <DataGridTextColumn Header="DÉLAI (J)" Binding="{Binding DelaiJours}" Width="75"/>
                         <DataGridCheckBoxColumn Header="EXPRESS" Binding="{Binding Prioritaire}" Width="70" IsReadOnly="True"/>
                         <DataGridCheckBoxColumn Header="ACTIF" Binding="{Binding Actif}" Width="60" IsReadOnly="True"/>
@@ -85,7 +85,7 @@
                 </Grid.ColumnDefinitions>
                 <DataGrid x:Name="grilleVetements" SelectionChanged="Vetement_Selection" Margin="0,0,16,0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="VÊTEMENT" Binding="{Binding Libelle}" Width="*"/>
+                        <DataGridTextColumn Header="VÊTEMENT" Binding="{Binding Libelle}" Width="*" MinWidth="130"/>
                         <DataGridCheckBoxColumn Header="ACTIF" Binding="{Binding Actif}" Width="60" IsReadOnly="True"/>
                     </DataGrid.Columns>
                 </DataGrid>
@@ -111,8 +111,8 @@
                     <ComboBox x:Name="cmbFiltreService" DockPanel.Dock="Top" Margin="0,0,0,10" SelectionChanged="FiltreTarif_Changed"/>
                     <DataGrid x:Name="grilleTarifs" SelectionChanged="Tarif_Selection">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="VÊTEMENT" Binding="{Binding NomVetement}" Width="*"/>
-                            <DataGridTextColumn Header="SERVICE" Binding="{Binding NomService}" Width="*"/>
+                            <DataGridTextColumn Header="VÊTEMENT" Binding="{Binding NomVetement}" Width="*" MinWidth="130"/>
+                            <DataGridTextColumn Header="SERVICE" Binding="{Binding NomService}" Width="*" MinWidth="130"/>
                             <DataGridTextColumn Header="PRIX" Binding="{Binding Prix, Converter={StaticResource MontantVersFcfa}}" Width="110"/>
                         </DataGrid.Columns>
                     </DataGrid>
@@ -143,9 +143,9 @@
                 </StackPanel>
                 <DataGrid x:Name="grilleParametres" IsReadOnly="False">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="RÉGLAGE" Binding="{Binding Description}" Width="1.4*" IsReadOnly="True"/>
-                        <DataGridTextColumn Header="VALEUR (double-clic pour modifier)" Binding="{Binding Valeur, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
-                        <DataGridTextColumn Header="CLÉ" Binding="{Binding Cle}" Width="*" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="RÉGLAGE" Binding="{Binding Description}" Width="1.4*" MinWidth="170" IsReadOnly="True"/>
+                        <DataGridTextColumn Header="VALEUR (double-clic pour modifier)" Binding="{Binding Valeur, UpdateSourceTrigger=PropertyChanged}" Width="*" MinWidth="130"/>
+                        <DataGridTextColumn Header="CLÉ" Binding="{Binding Cle}" Width="*" MinWidth="130" IsReadOnly="True"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>

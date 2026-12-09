@@ -8,7 +8,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="420"/>
+            <ColumnDefinition Width="400"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -47,24 +47,59 @@
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="Journal des emails" Style="{StaticResource Section}"/>
                 <TextBlock x:Name="lblResume" DockPanel.Dock="Bottom" Style="{StaticResource Discret}" Margin="0,8,0,0"/>
-                <DataGrid x:Name="grilleJournal">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="DATE" Binding="{Binding DateEnvoi, StringFormat=dd/MM HH:mm}" Width="90"/>
-                        <DataGridTextColumn Header="TICKET" Binding="{Binding NumeroTicket}" Width="120"/>
-                        <DataGridTextColumn Header="TYPE" Binding="{Binding Type, Converter={StaticResource EnumVersLibelle}}" Width="110"/>
-                        <DataGridTextColumn Header="DESTINATAIRE" Binding="{Binding Destinataire}" Width="*"/>
-                        <DataGridTextColumn Header="RÉSULTAT" Binding="{Binding Resultat, Converter={StaticResource EnumVersLibelle}}" Width="80"/>
-                        <DataGridTextColumn Header="ERREUR" Binding="{Binding Erreur}" Width="*"/>
-                        <DataGridCheckBoxColumn Header="MANUEL" Binding="{Binding Manuel}" Width="65" IsReadOnly="True"/>
-                        <DataGridTemplateColumn Width="95">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <Button Content="Renvoyer" Tag="{Binding}" Height="26" Padding="8,0" Click="RenvoyerJournal_Click"/>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="grilleJournal">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border BorderBrush="{StaticResource Ligne}" BorderThickness="0,0,0,1" Padding="4,10">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding NumeroTicket}" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding Type, Converter={StaticResource EnumVersLibelle}}" Margin="10,0,0,0"/>
+                                                <TextBlock Text="{Binding Resultat, Converter={StaticResource EnumVersLibelle}}"
+                                                           FontWeight="SemiBold" Margin="10,0,0,0" Foreground="{StaticResource Menthe}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding EstEnEchec}" Value="True">
+                                                                    <Setter Property="Foreground" Value="{StaticResource Corail}"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock Style="{StaticResource Discret}" Margin="0,2,0,0">
+                                                <Run Text="{Binding DateEnvoi, StringFormat=dd/MM/yyyy HH:mm, Mode=OneWay}"/> · <Run Text="{Binding Destinataire, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Erreur}" TextWrapping="Wrap" Foreground="{StaticResource Corail}"
+                                                       FontSize="12" MaxHeight="34" TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding Erreur}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="Renvoyer" Tag="{Binding}" Height="30" Padding="14,0"
+                                                VerticalAlignment="Center" Margin="12,0,0,0" Click="RenvoyerJournal_Click">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource BoutonBase}">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding EstEnEchec}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
             </DockPanel>
         </Border>
     </Grid>

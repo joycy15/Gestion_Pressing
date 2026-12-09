@@ -8,7 +8,11 @@
 // =====================================================================
 
 using System.Windows;
+using System.IO;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Pressing.BLL;
 using Pressing.DAL;
 using Pressing.Models;
 
@@ -28,7 +32,7 @@ public partial class TicketWindow : Window
         Centre(adresse, 11);
         Centre("Tél. " + tel, 11);
         Trait();
-        Centre("TICKET DE DÉPÔT", 11);
+        Centre("REÇU DE DÉPÔT", 11);
         Centre(c.NumeroTicket, 17, true);
         Ligne("Client", c.NomClient);
         Ligne("Téléphone", c.TelephoneClient);
@@ -60,6 +64,43 @@ public partial class TicketWindow : Window
         Centre("Un email vous préviendra quand", 10.5);
         Centre("votre commande sera prête.", 10.5);
         Centre("Merci de votre confiance !", 10.5);
+        AjouterQrSigne(c);
+    }
+
+    // ------------------------- QR code + signature numérique -------------------------
+
+    /// <summary>
+    /// Ajoute en bas du reçu un QR code signé (ECDSA). Si la signature échoue
+    /// (base inaccessible, clé illisible…), le reçu s'imprime quand même, marqué « non signé ».
+    /// </summary>
+    private void AjouterQrSigne(Commande c)
+    {
+        Trait();
+        try
+        {
+            Pressing.BLL.Recus.RecuEmis emis = Fabrique.Recus.Emettre(c);
+
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.StreamSource = new MemoryStream(emis.ImageQr);
+            image.EndInit();
+            image.Freeze();
+
+            var qr = new Image { Source = image, Width = 170, Height = 170, Margin = new Thickness(0, 4, 0, 4) };
+            RenderOptions.SetBitmapScalingMode(qr, BitmapScalingMode.NearestNeighbor);   // QR bien net
+            lignes.Children.Add(qr);
+
+            Centre("Signé numériquement", 10.5, true);
+            Centre("Scannez pour vérifier l'authenticité", 10);
+            Centre($"Clé {emis.Recu.Donnees.IdCle} · {emis.Recu.Donnees.DateEmission:dd/MM/yyyy HH:mm:ss}", 9.5);
+            Centre("Sig. " + emis.Recu.Signature[..16] + "…", 9.5);
+        }
+        catch (Exception ex)
+        {
+            Centre("Reçu non signé", 10.5, true);
+            Centre(ex.Message, 9);
+        }
     }
 
     // ------------------------- Construction du ticket -------------------------
@@ -100,7 +141,7 @@ public partial class TicketWindow : Window
     {
         var dialogue = new PrintDialog();
         if (dialogue.ShowDialog() == true)
-            dialogue.PrintVisual(ticket, "Ticket PressiGest");
+            dialogue.PrintVisual(ticket, "Reçu PressiGest");
     }
 
     private void Fermer_Click(object sender, RoutedEventArgs e) => Close();

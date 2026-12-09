@@ -1,0 +1,32 @@
+<!--
+  VerificationRecuPage : vérifier l'authenticité d'un reçu signé.
+  Un lecteur de QR code USB « tape » le contenu du QR puis Entrée : il suffit de
+  cliquer dans la zone et de scanner. Sans lecteur, on colle le texte du QR.
+-->
+<UserControl x:Class="Pressing.UI.Pages.VerificationRecuPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+        <Border Style="{StaticResource Carte}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Contenu du QR code du reçu" Style="{StaticResource Etiquette}" Margin="0,0,0,4"/>
+                <TextBox x:Name="txtQr" AcceptsReturn="False" TextWrapping="Wrap" MinHeight="64"
+                         KeyDown="Qr_KeyDown"/>
+                <TextBlock Style="{StaticResource Discret}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Text="Cliquez dans la zone puis scannez le QR avec un lecteur, ou collez son texte, puis Entrée."/>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="Vérifier" Style="{StaticResource BoutonPrimaire}" Click="Verifier_Click"/>
+                    <Button Content="Effacer" Margin="8,0,0,0" Click="Effacer_Click"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="cadreVerdict" Style="{StaticResource Carte}" Visibility="Collapsed">
+            <StackPanel>
+                <TextBlock x:Name="lblVerdict" FontSize="20" FontWeight="Bold"/>
+                <TextBlock x:Name="lblMessage" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                <StackPanel x:Name="panDetails" Margin="0,14,0,0"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

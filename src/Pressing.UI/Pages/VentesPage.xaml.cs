@@ -57,17 +57,31 @@ public partial class VentesPage : UserControl
         _choix = l;
         lblAucune.Visibility = l is null ? Visibility.Visible : Visibility.Collapsed;
         panVente.Visibility = l is null ? Visibility.Collapsed : Visibility.Visible;
-        if (l is null) return;
+        if (l is null)
+        {
+            Tiroir.Fermer(tiroir);
+            return;
+        }
+        Tiroir.Ouvrir(tiroir);
 
         Commande? detail = AtelierService.Detail(l.Commande.IdCommande);
         lblChoix.Text = $"{l.Commande.NumeroTicket} · {l.Commande.NomClient}";
         listeLignes.ItemsSource = detail?.Lignes;
+        lblTotalArticles.Text = Libelles.Fcfa(l.Commande.MontantTotal);
+        lblDejaPaye.Text = Libelles.Fcfa(l.Commande.MontantPaye);
+        lblResteDu.Text = Libelles.Fcfa(l.Commande.ResteAPayer);
         lblEtat.Text = l.Vendable
             ? "Délai de grâce dépassé : la vente est permise."
             : $"Délai de grâce en cours : vente possible {l.Possible}.";
         lblEtat.Foreground = l.Vendable ? Couleurs.Brosse("#087A5B") : Couleurs.Brosse("#C2412F");
         btnVendre.IsEnabled = l.Vendable;
         txtPrix.Text = string.Empty;
+    }
+
+    private void FermerTiroir_Click(object sender, RoutedEventArgs e)
+    {
+        grille.SelectedItem = null;
+        Tiroir.Fermer(tiroir);
     }
 
     private void Vendre_Click(object sender, RoutedEventArgs e)
