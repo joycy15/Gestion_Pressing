@@ -28,7 +28,10 @@ public static class AtelierService
 
     /// <summary>Recherche de commandes (texte + statut facultatif).</summary>
     public static List<Commande> Rechercher(string? texte, StatutCommande? statut) =>
-        CommandeRepository.Rechercher(texte, statut);
+        string.IsNullOrWhiteSpace(texte)
+            ? CommandeRepository.Rechercher(null, statut)
+            : RechercheFlexible.Filtrer(CommandeRepository.Rechercher(null, statut), texte,
+                c => $"{c.NumeroTicket} {c.NomClient} {c.TelephoneClient}");
 
     /// <summary>Commande complète (lignes + paiements), ou null.</summary>
     public static Commande? Detail(int idCommande) => CommandeRepository.ParId(idCommande);

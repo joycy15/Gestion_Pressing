@@ -62,6 +62,9 @@ public class Utilisateur
     // --------------------- Raccourcis (propriétés calculées) ---------------------
     // Ils ne sont pas stockés en base : ils sont calculés à partir de Role.
 
+    /// <summary>Les droits de son rôle (objet polymorphe : voir ProfilRole.cs).</summary>
+    public ProfilRole Profil => ProfilRole.Pour(Role);
+
     /// <summary>true si l'employé est l'administrateur (le gérant).</summary>
     public bool EstAdministrateur => Role == RoleUtilisateur.Administrateur;
 

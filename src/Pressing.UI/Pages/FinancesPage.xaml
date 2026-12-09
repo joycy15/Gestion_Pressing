@@ -147,8 +147,8 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="DATE" Binding="{Binding Date, StringFormat=dd/MM/yyyy HH:mm}" Width="125"/>
                             <DataGridTextColumn Header="TICKET" Binding="{Binding NumeroTicket}" Width="125"/>
-                            <DataGridTextColumn Header="CLIENT" Binding="{Binding Client}" Width="*"/>
-                            <DataGridTextColumn Header="NATURE" Binding="{Binding Nature}" Width="*"/>
+                            <DataGridTextColumn Header="CLIENT" Binding="{Binding Client}" Width="*" MinWidth="130"/>
+                            <DataGridTextColumn Header="NATURE" Binding="{Binding Nature}" Width="*" MinWidth="130"/>
                             <DataGridTextColumn Header="MODE" Binding="{Binding Mode}" Width="120"/>
                             <DataGridTextColumn Header="MONTANT" Binding="{Binding Montant, Converter={StaticResource MontantVersFcfa}}" Width="110"/>
                             <DataGridTextColumn Header="EMPLOYÉ" Binding="{Binding Employe}" Width="130"/>

@@ -7,42 +7,52 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="360"/>
-        </Grid.ColumnDefinitions>
 
-        <Border Style="{StaticResource Carte}" Margin="0,0,16,0">
+        <Border Style="{StaticResource Carte}">
             <DockPanel>
                 <TextBlock x:Name="lblTitre" DockPanel.Dock="Top" Style="{StaticResource Section}"/>
                 <TextBlock x:Name="lblRegle" DockPanel.Dock="Bottom" Style="{StaticResource Discret}" Margin="0,8,0,0" TextWrapping="Wrap"/>
                 <DataGrid x:Name="grille" SelectionChanged="Grille_SelectionChanged">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="TICKET" Binding="{Binding Commande.NumeroTicket}" Width="125"/>
-                        <DataGridTextColumn Header="CLIENT" Binding="{Binding Commande.NomClient}" Width="*"/>
-                        <DataGridTextColumn Header="TÉLÉPHONE" Binding="{Binding Commande.TelephoneClient}" Width="105"/>
-                        <DataGridTextColumn Header="PRÊTE LE" Binding="{Binding Commande.DatePrete, StringFormat=dd/MM/yyyy}" Width="90"/>
-                        <DataGridTextColumn Header="AVERTIE LE" Binding="{Binding Commande.DateAvertissement, StringFormat=dd/MM/yyyy}" Width="90"/>
-                        <DataGridTextColumn Header="VENTE POSSIBLE" Binding="{Binding Possible}" Width="125"/>
-                        <DataGridTextColumn Header="RESTE DÛ" Binding="{Binding Commande.ResteAPayer, Converter={StaticResource MontantVersFcfa}}" Width="95"/>
+                        <DataGridTextColumn Header="TICKET" Binding="{Binding Commande.NumeroTicket}" Width="170"/>
+                        <DataGridTextColumn Header="CLIENT" Binding="{Binding Commande.NomClient}" Width="*" MinWidth="180"/>
+                        <DataGridTextColumn Header="VENTE POSSIBLE" Binding="{Binding Possible}" Width="180"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </DockPanel>
         </Border>
 
-        <Border Grid.Column="1" Style="{StaticResource Carte}">
+        <!-- Panneau latéral : s'ouvre au clic sur une ligne, se ferme avec la croix -->
+        <Border x:Name="tiroir" Style="{StaticResource Tiroir}" Width="420" Visibility="Collapsed" Margin="0,0,0,0">
+            <DockPanel>
+                <Button DockPanel.Dock="Top" Style="{StaticResource BoutonFermer}" Margin="0,0,0,6" Click="FermerTiroir_Click"/>
             <Grid>
                 <TextBlock x:Name="lblAucune" Text="Choisissez une commande avertie." Style="{StaticResource Discret}"/>
                 <StackPanel x:Name="panVente" Visibility="Collapsed">
                     <TextBlock Text="Vendre la commande" Style="{StaticResource Section}"/>
                     <TextBlock x:Name="lblChoix" FontWeight="Bold" TextWrapping="Wrap"/>
-                    <ItemsControl x:Name="listeLignes" Margin="0,6,0,0">
+                    <TextBlock Text="Articles et prix" Style="{StaticResource Etiquette}"/>
+                    <ItemsControl x:Name="listeLignes">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding}" Style="{StaticResource Discret}"/>
+                                <Grid Margin="0,3">
+                                    <StackPanel Margin="0,0,90,0">
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Observation}" Style="{StaticResource Discret}"/>
+                                    </StackPanel>
+                                    <TextBlock HorizontalAlignment="Right" FontWeight="SemiBold"
+                                               Text="{Binding SousTotal, Converter={StaticResource MontantVersFcfa}}"/>
+                                </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <Border Style="{StaticResource Encadre}" Margin="0,10,0,0">
+                        <StackPanel>
+                            <Grid><TextBlock Text="Total des articles"/><TextBlock x:Name="lblTotalArticles" HorizontalAlignment="Right" FontWeight="SemiBold"/></Grid>
+                            <Grid Margin="0,4,0,0"><TextBlock Text="Déjà payé"/><TextBlock x:Name="lblDejaPaye" HorizontalAlignment="Right"/></Grid>
+                            <Grid Margin="0,4,0,0"><TextBlock Text="Reste dû" FontWeight="Bold"/><TextBlock x:Name="lblResteDu" HorizontalAlignment="Right" FontWeight="Bold"/></Grid>
+                        </StackPanel>
+                    </Border>
                     <TextBlock x:Name="lblEtat" Margin="0,10,0,0" TextWrapping="Wrap" FontWeight="SemiBold"/>
                     <TextBlock Text="Prix de vente obtenu (FCFA)" Style="{StaticResource Etiquette}"/>
                     <TextBox x:Name="txtPrix"/>
@@ -50,6 +60,7 @@
                             Height="44" Margin="0,14,0,0" Click="Vendre_Click"/>
                 </StackPanel>
             </Grid>
+            </DockPanel>
         </Border>
     </Grid>
 </UserControl>

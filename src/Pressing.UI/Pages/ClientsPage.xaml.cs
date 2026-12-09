@@ -39,6 +39,12 @@ public partial class ClientsPage : UserControl
         }
     }
 
+    private void FermerTiroir_Click(object sender, RoutedEventArgs e)
+    {
+        grille.SelectedItem = null;
+        Tiroir.Fermer(tiroir);
+    }
+
     private void Rechercher_Click(object sender, RoutedEventArgs e) => Charger();
 
     private void Recherche_KeyDown(object sender, KeyEventArgs e)
@@ -57,6 +63,7 @@ public partial class ClientsPage : UserControl
         _client = c;
         lblAucun.Visibility = Visibility.Collapsed;
         zoneFiche.Visibility = Visibility.Visible;
+        Tiroir.Ouvrir(tiroir);
         lblNom.Text = c.NomComplet;
         lblContact.Text = $"{c.Telephone} · {c.Email}";
         lblAdresse.Text = string.IsNullOrWhiteSpace(c.Adresse) ? "Pas d'adresse (nécessaire pour la livraison)" : c.Adresse;

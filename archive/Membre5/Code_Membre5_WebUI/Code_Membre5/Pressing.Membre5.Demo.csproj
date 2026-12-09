@@ -13,8 +13,8 @@
     <PackageReference Include="MailKit" Version="4.9.0" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Pressing.DAL\Pressing.DAL.csproj" />
-    <ProjectReference Include="..\..\src\Pressing.Models\Pressing.Models.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Pressing.DAL\Pressing.DAL.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Pressing.Models\Pressing.Models.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Interface HTML/CSS/JS -->

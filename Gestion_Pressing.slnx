@@ -5,7 +5,4 @@
     <Project Path="src/Pressing.BLL/Pressing.BLL.csproj" />
     <Project Path="src/Pressing.UI/Pressing.UI.csproj" />
   </Folder>
-  <Folder Name="/app/">
-    <Project Path="Code_Membre5_WebUI/Code_Membre5/Pressing.Membre5.Demo.csproj" />
-  </Folder>
 </Solution>

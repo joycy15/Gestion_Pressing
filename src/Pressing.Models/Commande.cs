@@ -190,6 +190,17 @@ public class Commande
                or StatutCommande.Vendue or StatutCommande.Annulee;
 
 
+    /// <summary>Vrai tant que le mode de récupération (retrait / livraison) peut encore changer.</summary>
+    public bool ModeRecuperationModifiable =>
+        Statut is not (StatutCommande.EnLivraison or StatutCommande.Livree or StatutCommande.Retiree
+                       or StatutCommande.Vendue or StatutCommande.Annulee);
+
+    /// <summary>Vrai si la commande peut encore être annulée (avant retrait, départ en livraison ou vente).</summary>
+    public bool PeutEtreAnnulee =>
+        Statut is StatutCommande.Deposee or StatutCommande.EnLavage or StatutCommande.EnRepassage
+               or StatutCommande.Prete or StatutCommande.Avertie;
+
+
     // ------------------------------- Affichage -------------------------------
 
     /// <summary>Exemple : « PR-2026-000001 - Mballa Paul - Prête ».</summary>
