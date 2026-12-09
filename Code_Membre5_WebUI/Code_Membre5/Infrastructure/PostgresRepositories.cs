@@ -36,7 +36,7 @@ internal static class Convertisseurs
             Id = c.IdCommande,
             NumeroTicket = c.NumeroTicket,
             Client = new D.Client { Id = c.IdClient, NomComplet = c.NomClient, Telephone = c.TelephoneClient, Email = c.EmailClient },
-            Service = c.NomService,
+            Service = c.Services,
             Articles = c.Lignes.Select(l => l.ToString()).ToList(),
             MontantTotal = c.MontantTotal,
             Statut = Enum.Parse<D.StatutCommande>(c.Statut.ToString()),
@@ -153,7 +153,7 @@ public sealed class PostgresNotificationRepository : INotificationRepository
     {
         M.TypeNotification.EmailEchec => $"L'email du ticket {n.NumeroTicket} n'est pas parti. Appelez {n.NomClient} au {n.TelephoneClient} ou renvoyez-le depuis le journal.",
         M.TypeNotification.AVendre => $"Le ticket {n.NumeroTicket} ({n.NomClient}) a dépassé le délai de grâce : il peut être vendu.",
-        _ => $"{n.NumeroTicket} · {n.NomService} ({n.NomClient})"
+        _ => $"{n.NumeroTicket} · {n.Services} ({n.NomClient})"
     };
 }
 
